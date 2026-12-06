@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>App with Dynamic Notes Search</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { 
+      height: 100dvh; 
+      overflow: hidden; 
+      background-color: #0f0f11; 
+      color: white;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input { touch-action: manipulation; }
+
+    .reveal-wrapper {
+      display: block;
+      overflow: hidden;
+      padding-bottom: 0.15em;
+      margin-bottom: -0.15em;
+    }
+
+    .reveal-text {
+      display: block;
+      transform: translateY(110%);
+      opacity: 0;
+    }
+
+    .animate-reveal .reveal-text {
+      animation: slideUpSmooth 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideUpSmooth {
+      0% { transform: translateY(110%); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    .split-word { display: inline-block; vertical-align: bottom; }
+    .split-word-inner {
+      display: inline-block; opacity: 0; transform: translateY(15px);
+      will-change: transform, opacity;
+    }
+    .animate-reveal .split-word-inner {
+      animation: fadeUpSplit 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeUpSplit {
+      0% { opacity: 0; transform: translateY(15px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    #search-view {
+      --line: rgba(255,255,255,0.1);
+      --text: #f2f2f2;
+      --muted: rgba(255,255,255,0.55);
+      --field-bg: rgba(26, 26, 26, 0.75);
+      --field-border: rgba(255,255,255,0.15);
+      --glass-shadow: 0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+      --hl-bg: rgba(255,255,255,0.08);
+      --divider: rgba(255,255,255,0.1);
+    }
+
+    .demo {
+      position: relative; isolation: isolate;
+      display: flex; align-items: flex-start; justify-content: center;
+      width: 100%; max-width: 36rem;
+      padding: 0 1rem;
+      margin-top: 15vh;
+    }
+
+    .grid-bg {
+      --cell-size: 40px;
+      position: absolute; top: 24px; left: 50%;
+      transform: translateX(-50%); z-index: -10;
+      display: grid; grid-template-columns: repeat(13, var(--cell-size));
+      pointer-events: none; opacity: 0.5;
+    }
+    .cell { position: relative; width: var(--cell-size); height: var(--cell-size); }
+    .cell::before, .cell::after { content: ""; position: absolute; background: var(--line); }
+    .cell::before { top: 0; left: 0; right: 0; height: 1px; }
+    .cell::after  { top: 0; left: 0; bottom: 0; width: 1px; }
+
+    @media (max-width: 640px) {
+      .grid-bg { --cell-size: 24px; }
+    }
+
+    .search { position: relative; height: 48px; width: 100%; max-width: 28rem; margin: 0 auto; }
+    .search.open, .search.leaving { z-index: 50; }
+
+    .host {
+      position: absolute; inset: 0 0 auto 0;
+      height: 48px; border-radius: 24px;
+      background: var(--field-bg);
+      border: 1px solid var(--field-border);
+      box-shadow: var(--glass-shadow);
+      backdrop-filter: blur(14px) saturate(180%);
+      -webkit-backdrop-filter: blur(14px) saturate(180%);
+      cursor: text; font-size: 16px;
+      overflow: visible;
+      transition: box-shadow 0.2s;
+    }
+    .host:focus-within { box-shadow: 0 6px 32px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.15); }
+
+    .clip { position: absolute; inset: 0 0 auto 0; height: 48px; overflow: hidden; border-radius: inherit; }
+
+    .row {
+      display: flex; align-items: center; height: 48px;
+      padding-left: 20px; padding-right: 20px;
+    }
+
+    .input-area { position: relative; height: 100%; width: 100%; flex: 1; }
+    .input-area input {
+      position: relative; height: 100%; width: 100%;
+      border: 0; background: transparent; color: var(--text);
+      font: inherit; font-weight: 500; outline: none; padding: 0;
+    }
+    .input-area input::placeholder { color: transparent; }
+
+    .placeholder {
+      pointer-events: none; position: absolute; inset: 0;
+      display: flex; align-items: center; color: var(--muted);
+      overflow: hidden; white-space: pre;
+    }
+    .placeholder.hidden { visibility: hidden; }
+
+    .completion {
+      pointer-events: none; position: absolute; inset: 0;
+      display: flex; align-items: center; overflow: hidden;
+      font-weight: 500; white-space: pre;
+    }
+    .completion .typed { visibility: hidden; }
+    .completion .rem { background: var(--hl-bg); border-radius: 5px; }
+
+    .body { position: relative; }
+    .divider { margin: 0 16px; height: 1px; background: var(--divider); }
+
+    .results { list-style: none; margin: 0; padding: 6px; max-height: min(20rem, 45dvh); overflow-y: auto; overscroll-behavior: contain; }
+    .results:empty { display: none; }
+
+    .row-item {
+      display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 14px;
+      border-radius: 16px; cursor: pointer; user-select: none;
+    }
+    .row-item:hover, .row-item[data-highlighted] { background: var(--hl-bg); }
+    .row-item .row-body { min-width: 0; flex: 1; }
+    .row-item .row-label { display: block; font-size: 15px; line-height: 1.25; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-item .row-desc { display: block; font-size: 12px; line-height: 1.25; opacity: 0.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .empty { padding: 24px 16px; text-align: center; font-size: 14px; color: var(--muted); }
+
+    .modal-content {
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+      will-change: transform, opacity;
+      transform-origin: center center;
+    }
+    .modal-backdrop { transition: opacity 0.3s ease; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal-text, .split-word-inner {
+        transform: none !important;
+        opacity: 1 !important;
+        animation: none !important;
+      }
+      .modal-content {
+        transition: opacity 0.2s ease !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased flex flex-col justify-center items-center">
+
+  <main id="home-view" class="animate-reveal w-full max-w-3xl px-6 text-center z-10 view flex-col">
+    <h1 class="text-white text-4xl md:text-6xl font-bold leading-[1.4] md:leading-[1.4]">
+      <span class="reveal-wrapper"><span class="reveal-text" style="animation-delay: 100ms;">به اپلیکیشن ما خوش آمدید</span></span>
+    </h1>
+    <h1 class="text-white text-4xl md:text-6xl font-bold leading-[1.4] md:leading-[1.4]">
+      <span class="reveal-wrapper"><span class="reveal-text" style="animation-delay: 250ms;">مسیر یادگیری خودت رو بساز</span></span>
+    </h1>
+    <p class="mt-8 text-neutral-400 text-lg md:text-xl leading-relaxed">
+      <span class="reveal-wrapper"><span class="reveal-text" style="animation-delay: 400ms;">با بهترین جزوه‌ها، دوره‌ها و ابزارهای آموزشی</span></span>
+      <span class="reveal-wrapper"><span class="reveal-text" style="animation-delay: 550ms;">دانش خود را به سطح بالاتری ببرید.</span></span>
+    </p>
+  </main>
+
+  <main id="search-view" class="hidden w-full h-full flex-col justify-start items-center view pt-10 pb-24 lg:pb-0">
+    <div class="demo">
+      <div class="grid-bg" id="grid" aria-hidden="true"></div>
+      <div class="search" id="search">
+        <div class="host" id="host">
+          <div class="clip" id="clip">
+            <div class="row" id="row">
+              <div class="input-area">
+                <input id="input" type="text" aria-label="Search" autocomplete="off" autocorrect="off" spellcheck="false" />
+                <span class="placeholder" id="placeholder"><span class="sizer" id="ph-sizer"></span><span id="ph-content"></span></span>
+                <span class="completion" id="completion"></span>
+              </div>
+            </div>
+            <div class="body" id="body">
+              <div class="divider" id="divider" hidden></div>
+              <ul class="results" id="results" role="listbox"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <main id="info-view" class="hidden w-full max-w-3xl px-6 text-center z-10 view flex-col items-center justify-center">
+    <div class="w-full max-w-2xl mx-auto space-y-8 text-right">
+      <h2 class="text-4xl md:text-6xl font-bold text-white mb-8 text-center">
+        <span class="reveal-wrapper"><span class="reveal-text" style="animation-delay: 100ms;">درباره ما</span></span>
+      </h2>
+
+      <p class="split-target text-neutral-300 text-base md:text-lg leading-relaxed">
+        اینجا متن دلخواه شما برای صفحه «درباره ما» قرار می‌گیرد. شما می‌توانید این متن را به راحتی با اطلاعات تیم، اهداف پروژه یا هر چیز دیگری جایگزین کنید. ما تلاش می‌کنیم بهترین تجربه را بسازیم.
+      </p>
+
+      <div class="mt-12 pt-8 border-t border-white/10 flex justify-center gap-6">
+        <span class="split-target text-neutral-500 text-sm font-medium">ایمیل: info@example.com</span>
+      </div>
+    </div>
+  </main>
+
+  <main id="notes-view" class="hidden w-full max-w-4xl px-6 z-10 view flex-col items-center justify-start pt-24 lg:pt-32 pb-32 overflow-y-auto">
+    <h2 class="text-4xl md:text-6xl font-bold text-white mb-10 text-center">
+      <span class="reveal-wrapper"><span class="reveal-text" style="animation-delay: 100ms;">جزوه‌ها</span></span>
+    </h2>
+    
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 w-full max-w-3xl">
+      
+      <button class="modal-trigger group relative flex flex-col items-center justify-center aspect-square p-4 bg-[#1a1a1a]/75 border border-white/10 rounded-3xl backdrop-blur-xl hover:bg-[#252525]/80 transition-colors focus:outline-none focus:ring-2 focus:ring-white/20"
+              data-title="روماتولوژی" 
+              data-content='
+                <div class="flex flex-col gap-3 w-full">
+                  <a href="./romatho/osteoarthritis.html" class="sub-note-link w-full flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl transition-colors text-right">
+                    <span class="font-medium text-lg">استوآرتریت</span>
+                    <svg class="w-5 h-5 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path></svg>
+                  </a>
+                </div>'>
+        <div class="w-14 h-14 mb-4 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+          </svg>
+        </div>
+        <span class="text-white font-medium text-base md:text-lg">روماتولوژی</span>
+      </button>
+
+      <button class="modal-trigger group relative flex flex-col items-center justify-center aspect-square p-4 bg-[#1a1a1a]/75 border border-white/10 rounded-3xl backdrop-blur-xl hover:bg-[#252525]/80 transition-colors focus:outline-none focus:ring-2 focus:ring-white/20"
+              data-title="مایعات و الکترولیت‌ها" 
+              data-content="<p>تعادل مایعات و الکترولیت‌ها یکی از ارکان اصلی حفظ هموستاز بدن است.</p><br><p>سدیم، پتاسیم، کلسیوم و منیزیم از مهم‌ترین الکترولیت‌های بدن هستند. اختلال در هر یک از این موارد می‌تواند منجر به آریتمی‌های قلبی، ضعف عضلانی یا اختلالات عصبی شود.</p>">
+        <div class="w-14 h-14 mb-4 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+          </svg>
+        </div>
+        <span class="text-white font-medium text-base md:text-lg text-center leading-tight">مایعات و الکترولیت‌ها</span>
+      </button>
+
+      <button class="modal-trigger group relative flex flex-col items-center justify-center aspect-square p-4 bg-[#1a1a1a]/75 border border-white/10 rounded-3xl backdrop-blur-xl hover:bg-[#252525]/80 transition-colors focus:outline-none focus:ring-2 focus:ring-white/20"
+              data-title="اسید و باز" 
+              data-content="<p>تنظیم دقیق pH خون (بین 7.35 تا 7.45) برای عملکرد صحیح آنزیم‌ها و پروتئین‌های بدن حیاتی است.</p><br><p>چهار اختلال اصلی اسید و باز شامل اسیدوز متابولیک، آلکالوز متابولیک، اسیدوز تنفسی و آلکالوز تنفسی می‌شود.</p>">
+        <div class="w-14 h-14 mb-4 rounded-2xl bg-purple-500/20 text-purple-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+          </svg>
+        </div>
+        <span class="text-white font-medium text-base md:text-lg">اسید و باز</span>
+      </button>
+
+    </div>
+  </main>
+
+  <main id="note-viewer" class="hidden w-full h-full view flex-col z-10 overflow-hidden">
+    <div class="w-full p-4 flex items-center bg-[#0f0f11]/90 backdrop-blur-xl border-b border-white/10 shrink-0 z-20">
+      <button id="close-note" class="flex items-center gap-2 text-neutral-400 hover:text-white transition-colors focus:outline-none">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+        </svg>
+        <span class="font-medium">بازگشت به لیست</span>
+      </button>
+      <h2 id="note-viewer-title" class="mr-4 text-white font-semibold truncate"></h2>
+    </div>
+
+    <iframe id="note-iframe" src="about:blank"
+            class="w-full flex-1 border-0 bg-[#0f0f11]"
+            sandbox="allow-same-origin allow-scripts allow-popups allow-forms"></iframe>
+  </main>
+
+  <div id="modal-backdrop" class="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none modal-backdrop"></div>
+  
+  <div id="modal-wrapper" class="fixed inset-0 z-[70] flex items-center justify-center p-4 pointer-events-none">
+    <div id="modal-content" class="modal-content w-full max-w-lg bg-[#1a1a1a]/95 border border-white/10 rounded-3xl shadow-2xl p-6 md:p-8 pointer-events-auto opacity-0 flex flex-col max-h-[85vh]">
+      
+      <div class="flex items-center justify-between mb-6 border-b border-white/10 pb-4 shrink-0">
+        <h3 id="modal-title" class="text-2xl font-bold text-white"></h3>
+        <button id="modal-close" class="p-2 rounded-full hover:bg-white/10 text-neutral-400 hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-white/20">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div id="modal-body" class="text-neutral-300 leading-relaxed overflow-y-auto overscroll-contain pr-1"></div>
+      
+    </div>
+  </div>
+
+  <!-- Navbar با کلاس transition-all برای محو شدن نرم -->
+  <nav class="fixed left-1/2 -translate-x-1/2 z-50 bottom-6 lg:bottom-auto lg:top-6 w-full max-w-max px-4 transition-all duration-300">
+    <div class="flex items-center gap-1.5 lg:gap-4 rounded-full border border-white/10 bg-[#1a1a1a]/75 p-2 lg:px-6 lg:py-2.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
+      
+      <button data-nav-item data-target="home" class="group relative flex items-center justify-center lg:justify-start gap-2 h-12 w-12 lg:w-auto lg:px-5 rounded-full bg-white text-black transition-all duration-300 active:scale-95">
+        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span class="hidden lg:inline text-sm font-medium">خانه</span>
+      </button>
+
+      <button data-nav-item data-target="search" class="group relative flex items-center justify-center lg:justify-start gap-2 h-12 w-12 lg:w-auto lg:px-5 rounded-full text-neutral-400 transition-all duration-300 hover:text-white hover:bg-white/5 active:scale-95">
+        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <span class="hidden lg:inline text-sm font-medium">جستجو</span>
+      </button>
+
+      <button data-nav-item data-target="notes" class="group relative flex items-center justify-center lg:justify-start gap-2 h-12 w-12 lg:w-auto lg:px-5 rounded-full text-neutral-400 transition-all duration-300 hover:text-white hover:bg-white/5 active:scale-95">
+        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 4H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2Z"/>
+        </svg>
+        <span class="hidden lg:inline text-sm font-medium">جزوه‌ها</span>
+      </button>
+
+      <button data-nav-item data-target="info" class="group relative flex items-center justify-center lg:justify-start gap-2 h-12 w-12 lg:w-auto lg:px-5 rounded-full text-neutral-400 transition-all duration-300 hover:text-white hover:bg-white/5 active:scale-95">
+        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+        </svg>
+        <span class="hidden lg:inline text-sm font-medium">درباره ما</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    function setupSplitText() {
+      const targets = document.querySelectorAll('.split-target');
+      targets.forEach(el => {
+        const originalText = el.textContent.trim();
+        el.setAttribute('aria-label', originalText);
+        
+        const words = originalText.split(/\s+/);
+        let htmlContent = '';
+        
+        words.forEach((word, index) => {
+          const delay = index * 60; 
+          htmlContent += `<span class="split-word" aria-hidden="true"><span class="split-word-inner" style="animation-delay: ${delay}ms">${word}</span></span> `;
+        });
+        
+        el.innerHTML = htmlContent;
+      });
+    }
+    setupSplitText();
+
+    const navItems = document.querySelectorAll('[data-nav-item]');
+    const views = document.querySelectorAll('.view');
+    const noteIframe = document.getElementById('note-iframe');
+    const navbar = document.querySelector('nav');
+
+    function switchView(targetId) {
+      views.forEach(v => {
+        v.classList.add('hidden');
+        v.classList.remove('flex');
+      });
+      const targetView = document.getElementById(targetId);
+      targetView.classList.remove('hidden');
+      targetView.classList.add('flex');
+
+      // مخفی کردن navbar هنگام ورود به صفحه جزوه
+      if (targetId === 'note-viewer') {
+        navbar.classList.add('opacity-0', 'pointer-events-none', 'translate-y-full');
+        navbar.classList.remove('opacity-100', 'translate-y-0');
+      } else {
+        navbar.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-full');
+        navbar.classList.add('opacity-100', 'translate-y-0');
+      }
+
+      if (targetId !== 'note-viewer') {
+        noteIframe.src = 'about:blank';
+      }
+
+      if (targetId === 'home-view' || targetId === 'info-view' || targetId === 'notes-view') {
+        targetView.classList.remove('animate-reveal');
+        void targetView.offsetWidth;
+        targetView.classList.add('animate-reveal');
+      }
+
+      if (targetId === 'search-view') {
+        window.dispatchEvent(new Event('resize'));
+        clearTimeout(typeTimer);
+        wordIndex = 0; charIndex = 0; isDeleting = false;
+        phContent.textContent = '';
+        placeholder.dataset.text = '';
+        typePlaceholder();
+        
+        setTimeout(() => document.getElementById('input').focus(), 150);
+      }
+    }
+
+    navItems.forEach(item => {
+      item.addEventListener('click', () => {
+        navItems.forEach(btn => {
+          btn.classList.remove('bg-white', 'text-black');
+          btn.classList.add('text-neutral-400', 'hover:text-white', 'hover:bg-white/5');
+        });
+        item.classList.remove('text-neutral-400', 'hover:text-white', 'hover:bg-white/5');
+        item.classList.add('bg-white', 'text-black');
+
+        const target = item.dataset.target;
+        if (target) switchView(target + '-view');
+      });
+    });
+
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalWrapper = document.getElementById('modal-wrapper');
+    const modalContent = document.getElementById('modal-content');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const modalClose = document.getElementById('modal-close');
+
+    let isModalOpen = false;
+    let previousFocusedElement = null;
+    let originTransform = '';
+
+    const openModal = (card) => {
+      if (isModalOpen) return;
+      isModalOpen = true;
+      previousFocusedElement = card;
+
+      modalTitle.textContent = card.dataset.title;
+      modalBody.innerHTML = card.dataset.content;
+
+      modalBackdrop.classList.remove('pointer-events-none', 'opacity-0');
+      modalWrapper.classList.remove('pointer-events-none');
+      modalContent.style.opacity = '0';
+      modalContent.style.transform = 'none';
+      modalContent.style.display = 'flex';
+
+      const cardRect = card.getBoundingClientRect();
+      const modalRect = modalContent.getBoundingClientRect();
+
+      const scaleX = cardRect.width / modalRect.width;
+      const scaleY = cardRect.height / modalRect.height;
+      const tx = (cardRect.left + cardRect.width / 2) - (modalRect.left + modalRect.width / 2);
+      const ty = (cardRect.top + cardRect.height / 2) - (modalRect.top + modalRect.height / 2);
+
+      originTransform = `translate(${tx}px, ${ty}px) scale(${scaleX}, ${scaleY})`;
+
+      modalContent.style.transform = originTransform;
+      void modalContent.offsetWidth;
+
+      modalContent.style.transform = 'translate(0, 0) scale(1, 1)';
+      modalContent.style.opacity = '1';
+      
+      setTimeout(() => modalClose.focus(), 50);
+    };
+
+    const closeModal = () => {
+      if (!isModalOpen) return;
+      isModalOpen = false;
+
+      modalContent.style.transform = originTransform;
+      modalContent.style.opacity = '0';
+      modalBackdrop.classList.add('opacity-0');
+
+      setTimeout(() => {
+        modalBackdrop.classList.add('pointer-events-none');
+        modalWrapper.classList.add('pointer-events-none');
+        modalContent.style.display = 'none';
+        
+        if (previousFocusedElement) previousFocusedElement.focus();
+      }, 450);
+    };
+
+    document.querySelectorAll('.modal-trigger').forEach(card => {
+      card.addEventListener('click', () => openModal(card));
+    });
+
+    modalClose.addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', closeModal);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isModalOpen) closeModal();
+    });
+
+    modalBody.addEventListener('click', (e) => {
+      const link = e.target.closest('.sub-note-link');
+      if (link) {
+        e.preventDefault();
+        const url = link.getAttribute('href');
+        const label = link.querySelector('span').textContent.trim();
+        closeModal();
+        setTimeout(() => {
+          document.getElementById('note-viewer-title').textContent = label;
+          noteIframe.src = url;
+          switchView('note-viewer');
+        }, 450);
+        return;
+      }
+
+      const btn = e.target.closest('.sub-note-btn');
+      if (btn) {
+        const subtitle = btn.dataset.subtitle;
+        const url = btn.dataset.url;
+        closeModal();
+        setTimeout(() => {
+          if (url) {
+            document.getElementById('note-viewer-title').textContent = subtitle;
+            noteIframe.src = url;
+            switchView('note-viewer');
+          }
+        }, 450);
+      }
+    });
+
+    document.getElementById('close-note').addEventListener('click', () => {
+      noteIframe.src = 'about:blank';
+      switchView('notes-view');
+    });
+
+    let allNotesData = [];
+    
+    function buildSearchData() {
+      allNotesData = [];
+      const cards = document.querySelectorAll('#notes-view .modal-trigger');
+      
+      cards.forEach(card => {
+        const categoryTitle = card.dataset.title;
+        
+        allNotesData.push({
+          value: 'cat-' + categoryTitle,
+          label: categoryTitle,
+          description: 'دسته‌بندی',
+          type: 'category',
+          element: card
+        });
+
+        const contentHtml = card.dataset.content;
+        if (contentHtml) {
+          const tempDiv = document.createElement('div');
+          tempDiv.innerHTML = contentHtml;
+          
+          tempDiv.querySelectorAll('.sub-note-link').forEach(link => {
+            const label = link.querySelector('span').textContent.trim();
+            allNotesData.push({
+              value: 'link-' + label,
+              label: label,
+              description: `در ${categoryTitle}`,
+              type: 'link',
+              url: link.getAttribute('href')
+            });
+          });
+          
+          tempDiv.querySelectorAll('.sub-note-btn').forEach(btn => {
+            const label = btn.dataset.subtitle;
+            allNotesData.push({
+              value: 'btn-' + label,
+              label: label,
+              description: `در ${categoryTitle}`,
+              type: 'iframe',
+              url: btn.dataset.url
+            });
+          });
+        }
+      });
+    }
+
+    const HEIGHT = 48;
+    const SEARCH_CONST = {
+      opening: { mass: 7, stiffness: 586, damping: 132 },
+      closing: { mass: 4, stiffness: 307, damping: 132 },
+    };
+
+    const COLS = 13, ROWS = 7;
+    const fade = (col, row) => {
+      const d = Math.hypot((col - (COLS - 1) / 2) / (COLS / 2), (row - (ROWS - 1) / 2) / (ROWS / 2));
+      return Math.min(1, Math.max(0, (1 - d) / 0.45));
+    };
+    {
+      const grid = document.getElementById('grid');
+      let html = '';
+      for (let i = 0; i < COLS * ROWS; i++) html += `<span class="cell" style="opacity:${fade(i % COLS, Math.floor(i / COLS))}"></span>`;
+      grid.innerHTML = html;
+    }
+
+    const fold = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').toLowerCase();
+    function rank(item, typed) {
+      if (!typed) return 1;
+      const text = fold(item.label);
+      if (text.startsWith(typed)) return 5;
+      if (text.split(/[\s\-_./]+/).some(w => w.startsWith(typed))) return 4;
+      if (text.includes(typed)) return 3;
+      if (item.description && fold(item.description).includes(typed)) return 2;
+      return 0;
+    }
+
+    const state = { query: '', open: false, leaving: false, bodyHeight: 0 };
+    const search = document.getElementById('search');
+    const host = document.getElementById('host');
+    const clip = document.getElementById('clip');
+    const row = document.getElementById('row');
+    const input = document.getElementById('input');
+    const placeholder = document.getElementById('placeholder');
+    const phContent = document.getElementById('ph-content');
+    const phSizer = document.getElementById('ph-sizer');
+    const completion = document.getElementById('completion');
+    const body = document.getElementById('body');
+    const divider = document.getElementById('divider');
+    const results = document.getElementById('results');
+
+    function computeRows() {
+      if (!state.query) return { rows: [] };
+      const typed = fold(state.query.trim());
+      const found = [];
+      
+      for (const item of allNotesData) {
+        const score = rank(item, typed);
+        if (score > 0) found.push({ key: item.value, item, score });
+      }
+      
+      found.sort((a, b) => b.score - a.score);
+      return { rows: found.slice(0, 50) };
+    }
+
+    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    
+    function renderRow(rowData) {
+      const { item } = rowData;
+      return `<span class="row-body">
+        <span class="row-label">${escapeHtml(item.label)}</span>
+        ${item.description ? `<span class="row-desc">${escapeHtml(item.description)}</span>` : ''}
+      </span>`;
+    }
+
+    let lastRenderedRows = [];
+    function render() {
+      const { rows } = computeRows();
+      state.open = state.query !== '' && rows.length > 0;
+      const shownRows = state.open || state.leaving ? rows : lastRenderedRows;
+      if (state.open) lastRenderedRows = rows;
+
+      results.innerHTML = '';
+      if (shownRows.length) {
+        results.innerHTML = shownRows.map((r, i) => `<li class="row-item" role="option" data-key="${r.key}"${i === 0 ? ' data-highlighted' : ''}>${renderRow(r)}</li>`).join('');
+        results.querySelectorAll('.row-item').forEach(el => {
+          el.addEventListener('mousedown', e => e.preventDefault());
+          el.addEventListener('click', () => { const found = shownRows.find(r => r.key === el.dataset.key); if (found) choose(found); });
+        });
+      } else if (state.open && !rows.length) {
+        results.innerHTML = '<li class="empty">نتیجه‌ای یافت نشد</li>';
+      }
+
+      divider.hidden = !(state.open || state.leaving);
+
+      const top = rows[0];
+      const completionText = top && state.query && top.item.label.length > state.query.length && fold(top.item.label.slice(0, state.query.length)) === fold(state.query) ? top.item.label.slice(state.query.length) : '';
+      if (completionText) completion.innerHTML = `<span class="typed">${escapeHtml(state.query)}</span><span class="rem">${escapeHtml(completionText)}</span>`;
+      else completion.innerHTML = '';
+
+      placeholder.classList.toggle('hidden', state.query !== '');
+      updateGoal();
+    }
+
+    function typeQuery(q) { state.query = q; render(); }
+    
+    function choose(rowData) { 
+      clearTimeout(typeTimer);
+      const item = rowData.item;
+      
+      typeQuery(''); 
+      
+      setTimeout(() => {
+        if (item.type === 'link' || item.type === 'iframe') {
+          document.getElementById('note-viewer-title').textContent = item.label;
+          noteIframe.src = item.url;
+          switchView('note-viewer');
+        } 
+        else if (item.type === 'category') {
+          switchView('notes-view');
+          setTimeout(() => {
+            item.element.click();
+          }, 100);
+        }
+      }, 250);
+    }
+
+    const words = ["جستجو"];
+    let wordIndex = 0, charIndex = 0, isDeleting = false, typeTimer;
+
+    function typePlaceholder() {
+      if (state.query !== '') return; 
+      
+      const currentWord = words[wordIndex];
+      if (isDeleting) charIndex--;
+      else charIndex++;
+
+      placeholder.dataset.text = currentWord.substring(0, charIndex);
+      phContent.textContent = placeholder.dataset.text;
+
+      let typeSpeed = isDeleting ? 80 : 200; 
+      
+      if (!isDeleting && charIndex === currentWord.length) {
+        typeSpeed = 2000; 
+        isDeleting = true;
+      } else if (isDeleting && charIndex === 0) {
+        isDeleting = false;
+        typeSpeed = 500; 
+      }
+      
+      typeTimer = setTimeout(typePlaceholder, typeSpeed);
+    }
+
+    const spring = { x: HEIGHT, v: 0 }; let goal = HEIGHT; let rafId = 0;
+    function updateGoal() {
+      state.bodyHeight = body.offsetHeight;
+      const newGoal = HEIGHT + (state.open ? state.bodyHeight : 0);
+      const growing = Math.abs(spring.v) > 0.5;
+      
+      if (state.open && !growing && spring.x > HEIGHT + 0.5 && Math.abs(newGoal - spring.x) > 0.5) {
+        spring.x = newGoal; spring.v = 0; host.style.height = newGoal + 'px'; clip.style.height = newGoal + 'px'; return;
+      }
+      if (Math.abs(newGoal - goal) > 0.5) { goal = newGoal; if (!rafId) startSpring(); }
+    }
+
+    function startSpring() {
+      const params = state.open ? SEARCH_CONST.opening : SEARCH_CONST.closing;
+      const omega = Math.sqrt(params.stiffness / params.mass); const zeta = params.damping / (2 * Math.sqrt(params.stiffness * params.mass));
+      let last = performance.now();
+      
+      function tick(now) {
+        const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+        const k = omega * omega; const c = 2 * zeta * omega; const a = -k * (spring.x - goal) - c * spring.v;
+        spring.v += a * dt; spring.x += spring.v * dt;
+        const h = Math.max(HEIGHT * 0.85, spring.x);
+        host.style.height = h.toFixed(2) + 'px'; clip.style.height = host.style.height;
+        
+        if (Math.abs(spring.x - goal) > 0.5 || Math.abs(spring.v) > 0.5) {
+          rafId = requestAnimationFrame(tick);
+        } else { 
+          rafId = 0; spring.x = goal; spring.v = 0; host.style.height = goal + 'px'; clip.style.height = goal + 'px'; 
+          if (goal <= HEIGHT + 0.5) { 
+            state.leaving = false; lastRenderedRows = []; results.innerHTML = ''; divider.hidden = true; completion.innerHTML = ''; 
+          } 
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    input.addEventListener('focus', () => { 
+      if (state.query === '') {
+        clearTimeout(typeTimer); 
+        placeholder.dataset.text = ''; 
+        phContent.textContent = ''; 
+      }
+    });
+    
+    input.addEventListener('blur', () => { 
+      if (state.query === '') {
+        wordIndex = 0; charIndex = 0; isDeleting = false;
+        typePlaceholder(); 
+      }
+    });
+
+    input.addEventListener('input', () => { 
+      buildSearchData(); 
+      typeQuery(input.value); 
+    });
+    
+    host.addEventListener('pointerdown', (e) => { if (e.target instanceof Element && e.target.closest('button, input, li')) return; e.preventDefault(); input.focus(); });
+
+    input.addEventListener('keydown', (e) => {
+      const atEnd = input.selectionStart === state.query.length && input.selectionEnd === state.query.length;
+      const completionText = completion.querySelector('.rem')?.textContent || '';
+      if (completionText && ((e.key === 'Tab' && !e.shiftKey) || (e.key === 'ArrowRight' && atEnd))) {
+        e.preventDefault(); const topRow = computeRows().rows[0]; if (topRow) typeQuery(topRow.item.label);
+      } else if (e.key === 'Escape' && state.query) { e.preventDefault(); typeQuery(''); }
+      else if (e.key === 'Enter') { const top = computeRows().rows[0]; if (top) { e.preventDefault(); choose(top); } }
+    });
+
+    typePlaceholder();
+  </script>
+</body>
+</html>
