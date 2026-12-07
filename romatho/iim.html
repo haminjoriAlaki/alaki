@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>میوپاتی‌های التهابی ایدیوپاتیک (IIM) — ماژول یادگیری عمیق و آمادگی آزمون</title>
+  <!-- Google Fonts: Vazirmatn for Persian & Inter for LTR English medical terms -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-mint: #EBF7F4;
+      --card-white: #FFFFFF;
+      --teal-primary: #148F77;
+      --teal-hover: #117A65;
+      --teal-dark: #183B37;
+      --orange-accent: #F39C12;
+      --purple-accent: #8E44AD;
+      --cream-bg: #FCF6E8;
+      --rose-bg: #FDEDEC;
+      --rose-text: #C0392B;
+      --green-soft: #E8F8F5;
+      --text-main: #1F2D3D;
+      --text-muted: #566573;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-mint);
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-mint);
+      color: var(--text-main);
+      font-family: 'Vazirmatn', sans-serif;
+      line-height: 1.85;
+      overflow-x: hidden;
+    }
+
+    /* Strict RTL isolation for English medical terms */
+    .en {
+      font-family: 'Inter', sans-serif;
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+      font-weight: 600;
+      color: #0E6251;
+      background-color: rgba(20, 143, 119, 0.08);
+      padding: 0.05rem 0.4rem;
+      border-radius: 6px;
+      font-size: 0.92em;
+      margin: 0 2px;
+    }
+
+    .case-card .en {
+      color: #A3E4D7;
+      background-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .error-box .en {
+      color: #922B21;
+      background-color: rgba(192, 57, 43, 0.1);
+    }
+
+    /* Clean Flat Top Header (No gradient masks or fades) */
+    .helix-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: #EBF7F4;
+      border-bottom: 1px solid rgba(20, 143, 119, 0.15);
+      padding: 10px 14px;
+    }
+
+    .progress-pill {
+      height: 8px;
+      border-radius: 999px;
+      transition: all 0.3s ease;
+      background-color: #CBD5E1;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .progress-pill.active-case { background-color: #183B37; }
+    .progress-pill.active-lesson { background-color: #F39C12; }
+    .progress-pill.active-quiz { background-color: #8E44AD; }
+    .progress-pill.active-summary { background-color: #148F77; }
+    .progress-pill.current {
+      transform: scaleY(1.35);
+      box-shadow: 0 0 0 2px rgba(24, 59, 55, 0.18);
+    }
+
+    /* Elevated Cards */
+    .helix-card {
+      background-color: var(--card-white);
+      border-radius: 24px;
+      padding: 22px 20px;
+      box-shadow: 0 8px 24px rgba(24, 59, 55, 0.06);
+      border: 1px solid rgba(20, 143, 119, 0.12);
+      animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .case-card {
+      background-color: var(--teal-dark);
+      color: #FFFFFF;
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 12px 28px rgba(24, 59, 55, 0.18);
+      animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideUpFade {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Three-dot vertical connector */
+    .step-divider {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 0;
+      color: #148F77;
+      font-size: 14px;
+      opacity: 0.65;
+      user-select: none;
+    }
+
+    /* Pearl & Callout Boxes */
+    .pearl-box {
+      background-color: var(--cream-bg);
+      border-right: 4px solid var(--orange-accent);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-top: 16px;
+      color: #4A3B22;
+    }
+
+    .error-box {
+      background-color: var(--rose-bg);
+      border-right: 4px solid var(--rose-text);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-top: 14px;
+      color: #78281F;
+    }
+
+    .success-box {
+      background-color: var(--green-soft);
+      border-right: 4px solid var(--teal-primary);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-top: 14px;
+      color: #0E6251;
+    }
+
+    /* Buttons & Touch Targets */
+    .btn-primary {
+      background-color: var(--teal-primary);
+      color: #FFFFFF;
+      font-weight: 700;
+      border-radius: 16px;
+      min-height: 48px;
+      padding: 12px 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      border: none;
+      width: 100%;
+      font-size: 1rem;
+      box-shadow: 0 4px 12px rgba(20, 143, 119, 0.24);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--teal-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #FFFFFF;
+      border: 1px solid rgba(20, 143, 119, 0.22);
+      color: var(--teal-dark);
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      padding: 0 12px;
+      gap: 6px;
+    }
+
+    .icon-btn:hover {
+      background-color: #E8F8F5;
+      border-color: var(--teal-primary);
+    }
+
+    /* Interactive Option Buttons */
+    .quiz-option {
+      width: 100%;
+      text-align: right;
+      background-color: #F8FAFC;
+      border: 2px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 14px 16px;
+      min-height: 52px;
+      font-weight: 500;
+      color: var(--text-main);
+      transition: all 0.2s ease;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .quiz-option:hover:not(.locked) {
+      border-color: var(--purple-accent);
+      background-color: #F5EEF8;
+    }
+
+    .quiz-option.selected {
+      border-color: var(--purple-accent);
+      background-color: #F5EEF8;
+      font-weight: 700;
+    }
+
+    .quiz-option.correct {
+      border-color: var(--teal-primary);
+      background-color: var(--green-soft);
+      color: #0E6251;
+    }
+
+    .quiz-option.wrong {
+      border-color: var(--rose-text);
+      background-color: var(--rose-bg);
+      color: var(--rose-text);
+    }
+
+    /* Confidence & Binary Toggle Buttons */
+    .conf-btn {
+      flex: 1;
+      min-height: 48px;
+      border-radius: 14px;
+      border: 2px solid #E2E8F0;
+      background-color: #FFFFFF;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .conf-btn.active-sure {
+      border-color: #148F77;
+      background-color: #E8F8F5;
+      color: #0E6251;
+    }
+
+    .conf-btn.active-unsure {
+      border-color: #F39C12;
+      background-color: #FCF6E8;
+      color: #B9770E;
+    }
+
+    .conf-btn.active-purple {
+      border-color: #8E44AD;
+      background-color: #F5EEF8;
+      color: #6C3483;
+    }
+
+    /* Spot the Error inline segments */
+    .chart-segment {
+      display: inline;
+      padding: 3px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-bottom: 2px dashed rgba(142, 68, 173, 0.35);
+    }
+
+    .chart-segment:hover {
+      background-color: #F5EEF8;
+    }
+
+    .chart-segment.seg-wrong-picked {
+      background-color: #FCF6E8;
+      border-bottom: 2px solid #F39C12;
+      color: #9A7D0A;
+    }
+
+    .chart-segment.seg-found {
+      background-color: #FDEDEC;
+      border-bottom: 2px solid #C0392B;
+      color: #922B21;
+      font-weight: 700;
+    }
+
+    /* Fill in the blank slots */
+    .blank-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 115px;
+      min-height: 36px;
+      padding: 2px 12px;
+      margin: 2px 4px;
+      border-radius: 12px;
+      border: 2px dashed #8E44AD;
+      background-color: #F5EEF8;
+      color: #8E44AD;
+      font-weight: 700;
+      cursor: pointer;
+      vertical-align: middle;
+      transition: all 0.2s;
+    }
+
+    .blank-slot.active-slot {
+      border-style: solid;
+      box-shadow: 0 0 0 3px rgba(142, 68, 173, 0.2);
+    }
+
+    .blank-slot.filled {
+      border-style: solid;
+      border-color: #148F77;
+      background-color: #E8F8F5;
+      color: #0E6251;
+    }
+
+    .blank-slot.wrong-slot {
+      border-style: solid;
+      border-color: #C0392B;
+      background-color: #FDEDEC;
+      color: #C0392B;
+    }
+
+    /* Print styling */
+    @media print {
+      .helix-header, .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+      .helix-card { box-shadow: none !important; border: 1px solid #CBD5E1 !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Top Header -->
+  <header class="helix-header">
+    <div class="max-w-3xl mx-auto flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#183B37] text-white font-extrabold text-sm">IIM</span>
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold text-[#183B37] leading-tight">
+              میوپاتی‌های التهابی ایدیوپاتیک <span class="en" dir="ltr">Idiopathic Inflammatory Myopathies</span>
+            </h1>
+            <p class="text-[11px] text-[#566573]">مبتنی بر <span class="en" dir="ltr">Harrison 2025</span> و <span class="en" dir="ltr">Cecil 2022</span></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Case Reminder Button -->
+          <button type="button" onclick="openCaseModal()" class="icon-btn text-xs sm:text-sm" title="یادآوری کیس مرموز اول درس">
+            <span>💡</span>
+            <span class="hidden sm:inline">کیس درس</span>
+          </button>
+
+          <!-- Study Mode Toggle -->
+          <button type="button" id="modeToggleBtn" onclick="toggleStudyMode()" class="icon-btn text-xs sm:text-sm" title="تغییر بین آموزش تعاملی و جزوه یکپارچه">
+            <span id="modeIcon">📖</span>
+            <span id="modeLabel">نمای یکپارچه جزوه</span>
+          </button>
+
+          <!-- Offline Download Button -->
+          <button type="button" onclick="downloadOfflineHTML()" class="icon-btn text-xs sm:text-sm bg-[#E8F8F5] border-[#148F77] text-[#0E6251]" title="دانلود فایل آفلاین HTML">
+            <span>⬇️</span>
+            <span class="hidden md:inline">دانلود فایل HTML</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Segmented 12-Step Progress Bar -->
+      <div id="progressBarContainer" class="flex items-center gap-1.5 pt-1" aria-label="نوار پیشرفت ۱۲ مرحله"></div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-3xl mx-auto px-4 pt-5 pb-16">
+    <!-- Interactive Step-by-Step Feed -->
+    <div id="interactiveFeed" class="flex flex-col"></div>
+
+    <!-- Unified Night-Before-Exam Handout View -->
+    <div id="unifiedHandoutView" class="hidden flex-col gap-6"></div>
+  </main>
+
+  <!-- Case Reminder Modal -->
+  <div id="caseModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55" onclick="closeCaseModalOnBackdrop(event)">
+    <div class="case-card max-w-xl w-full relative max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span class="inline-block bg-[#F39C12] text-[#183B37] text-xs font-extrabold px-3 py-1 rounded-full">
+          💡 یادآوری کیس مرموز اول درس
+        </span>
+        <button type="button" onclick="closeCaseModal()" class="min-w-[40px] min-h-[40px] rounded-xl bg-white/15 text-white font-bold hover:bg-white/25 cursor-pointer">✕</button>
+      </div>
+      <div class="text-sm sm:text-base leading-relaxed space-y-3 text-gray-100">
+        <p>
+          آقای ۶۴ ساله‌ای با سابقه ۱۸ ماه ضعف پیشرونده و <strong>نامتقارن</strong> در بستن دکمه‌های پیراهن، چرخاندن کلید در قفل (درگیری <span class="en" dir="ltr">Distal Finger Flexors</span> یا فلکسورهای دیستال انگشتان) و برخاستن از روی صندلی (درگیری <span class="en" dir="ltr">Quadriceps</span> یا چهارسر ران) همراه با دیسفاژی خفیف مراجعه کرده است.
+        </p>
+        <p>
+          در آزمایش‌ها، سطح <span class="en" dir="ltr">Creatine Kinase (CK)</span> (کراتین کیناز) تنها به‌طور خفیف بالا رفته (<span class="en" dir="ltr">~380 U/L</span>) و با وجود ۶ ماه درمان با دوز بالای <span class="en" dir="ltr">Prednisolone</span> (پردنیزولون) و <span class="en" dir="ltr">Methotrexate</span> (متوترکسات)، ضعف عضلانی او هیچ بهبودی نیافته است!
+        </p>
+        <div class="p-3 rounded-xl bg-white/10 border border-white/15 text-xs sm:text-sm space-y-1">
+          <p class="font-bold text-[#F39C12]">معمای اصلی که تا گام ۹ حل می‌کنیم:</p>
+          <p>چرا درمان استاندارد سرکوبگر ایمنی در این بیمار شکست خورد و تشخیص دقیق او چیست؟</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification (Replaces alert()) -->
+  <div id="toastMsg" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-[#183B37] text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-bold border border-[#148F77]"></div>
+
+  <script>
+    // =========================================================================
+    // CURRICULUM STATE & METADATA (12 STEPS)
+    // =========================================================================
+    const TOTAL_STEPS = 12;
+    let unlockedStep = 1;
+    let isUnifiedMode = false;
+
+    // Step types matching exact 12-step sequence
+    const stepTypes = [
+      'case',    // 1: Opening Mystery Case
+      'lesson',  // 2: Concept Lesson 1 (Clinical Hallmarks)
+      'lesson',  // 3: Concept Lesson 2 (Dermatomyositis Cutaneous & Malignancy)
+      'quiz',    // 4: Guess / Test Yourself 1 (Antisynthetase Syndrome)
+      'lesson',  // 5: Concept Lesson 3 (Workup, EMG, MRI, MSAs)
+      'quiz',    // 6: Two Cases, One Difference (PM vs DM Pathology)
+      'quiz',    // 7: Guess / Test Yourself 2 (Statin-triggered Anti-HMGCR IMNM)
+      'quiz',    // 8: Spot the Error
+      'quiz',    // 9: Scenario Classification + Opening Case Resolution
+      'lesson',  // 10: Concept Lesson 4 (Management & Steroid Myopathy Trap)
+      'summary', // 11: Fill-in-the-Blanks Summary
+      'summary'  // 12: Final Flashcard Deck
+    ];
+
+    const state = {
+      q4: { selected: null, confidence: null, submitted: false },
+      q6: { revealed: false },
+      q7: { selected: null, confidence: null, submitted: false },
+      q8: { found: false, wrongClicks: [] },
+      q9: { answers: {}, submitted: false },
+      q11: { activeBlank: 0, values: [null, null, null], checked: false },
+      q12: { currentCard: 0, answered: {} }
+    };
+
+    // =========================================================================
+    // UTILITY FUNCTIONS
+    // =========================================================================
+    function showToast(text) {
+      const toast = document.getElementById('toastMsg');
+      toast.textContent = text;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    function openCaseModal() {
+      const modal = document.getElementById('caseModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCaseModal() {
+      const modal = document.getElementById('caseModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function closeCaseModalOnBackdrop(e) {
+      if (e.target.id === 'caseModal') closeCaseModal();
+    }
+
+    function downloadOfflineHTML() {
+      try {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Inflammatory_Myopathies_Helix_Handout.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('فایل آفلاین جزوه با نام Inflammatory_Myopathies_Helix_Handout.html دانلود شد ✅');
+      } catch (err) {
+        showToast('خطا در ایجاد فایل دانلود.');
+      }
+    }
+
+    function renderProgressBar() {
+      const container = document.getElementById('progressBarContainer');
+      container.innerHTML = '';
+      for (let i = 1; i <= TOTAL_STEPS; i++) {
+        const pill = document.createElement('div');
+        pill.className = 'progress-pill';
+        pill.title = `گام ${i} از ${TOTAL_STEPS}`;
+        if (i <= unlockedStep || isUnifiedMode) {
+          const t = stepTypes[i - 1];
+          if (t === 'case') pill.classList.add('active-case');
+          else if (t === 'lesson') pill.classList.add('active-lesson');
+          else if (t === 'quiz') pill.classList.add('active-quiz');
+          else pill.classList.add('active-summary');
+        }
+        if (!isUnifiedMode && i === unlockedStep) {
+          pill.classList.add('current');
+        }
+        pill.onclick = () => {
+          if (isUnifiedMode) return;
+          if (i <= unlockedStep) {
+            const el = document.getElementById(`step-card-${i}`);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else {
+            showToast('ابتدا گام فعلی را تکمیل کنید تا مراحل بعدی باز شوند.');
+          }
+        };
+        container.appendChild(pill);
+      }
+    }
+
+    function advanceStep(nextStepNumber) {
+      if (nextStepNumber > unlockedStep && nextStepNumber <= TOTAL_STEPS) {
+        unlockedStep = nextStepNumber;
+        renderInteractiveFeed(true);
+      }
+    }
+
+    // =========================================================================
+    // STEP RENDERERS (INTERACTIVE MODE — 12 EXACT STEPS)
+    // =========================================================================
+    function buildStepHTML(step) {
+      switch (step) {
+        // STEP 1: Opening Mystery Case
+        case 1:
+          return `
+            <article id="step-card-1" class="case-card">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <span class="inline-flex items-center gap-1.5 bg-[#148F77] text-white text-xs font-extrabold px-3 py-1.5 rounded-full">
+                  <span>🔍</span> گام ۱ • کیس بالینی
+                </span>
+                <span class="inline-flex items-center gap-1.5 bg-[#F39C12] text-[#183B37] text-xs font-extrabold px-3 py-1.5 rounded-full">
+                  این سؤال رو تا آخر درس نگه دار
+                </span>
+              </div>
+
+              <h2 class="text-lg sm:text-xl font-extrabold text-white mb-3">
+                بیماری با ضعف نامتقارن انگشتان و چهارسر ران که به کورتون و متوترکسات جواب نداد!
+              </h2>
+
+              <div class="space-y-3 text-sm sm:text-base text-gray-100 leading-relaxed">
+                <p>
+                  آقای ۶۴ ساله‌ای با سابقه ۱۸ ماه ضعف پیشرونده و <strong>نامتقارن</strong> مراجعه کرده است. او می‌گوید بستن دکمه‌های پیراهن و چرخاندن کلید در قفل (ضعف <span class="en" dir="ltr">Distal Finger Flexors</span> یا فلکسورهای دیستال انگشتان) برایش بسیار دشوار شده و همچنین هنگام بلند شدن از روی صندلی (ضعف <span class="en" dir="ltr">Quadriceps</span> یا عضله چهارسر ران) مجبور است از دست‌هایش کمک بگیرد. اخیراً دیسفاژی خفیف به غذاهای جامد نیز پیدا کرده است.
+                </p>
+                <p>
+                  در آزمایش خون، سطح <span class="en" dir="ltr">Creatine Kinase (CK)</span> (کراتین کیناز) تنها به‌طور خفیف افزایش یافته (<span class="en" dir="ltr">~380 U/L</span>) و راش پوستی ندارد. پزشک قبلی با تشخیص احتمالی پلی‌میوزیت، به مدت ۶ ماه دوز بالای <span class="en" dir="ltr">Prednisolone</span> (پردنیزولون) و <span class="en" dir="ltr">Methotrexate</span> (متوترکسات) تجویز کرده، اما نه‌تنها بهبودی حاصل نشده بلکه ضعف عضلانی او بدتر نیز شده است!
+                </p>
+              </div>
+
+              <div class="mt-4 p-4 rounded-2xl bg-white/10 border border-white/15 space-y-1.5 text-sm">
+                <p class="font-extrabold text-[#F39C12]">🤔 معمای بالینی (پاسخ قطعی را در گام ۹ کشف می‌کنیم):</p>
+                <p>چرا درمان استاندارد سرکوبگر ایمنی در این بیمار شکست خورد و تشخیص دقیق او چیست؟</p>
+              </div>
+
+              ${unlockedStep === 1 ? `
+                <div class="mt-5">
+                  <button type="button" onclick="advanceStep(2)" class="btn-primary">
+                    <span>شروع رمزگشایی و ادامه</span>
+                    <span>←</span>
+                  </button>
+                </div>
+              ` : ''}
+            </article>
+          `;
+
+        // STEP 2: Concept Lesson 1 (Clinical Hallmark)
+        case 2:
+          return `
+            <article id="step-card-2" class="helix-card">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="inline-flex items-center gap-1 bg-[#FEF5E7] text-[#D35400] text-xs font-extrabold px-3 py-1 rounded-full">
+                  📘 گام ۲ • درسنامه ۱
+                </span>
+                <span class="inline-flex items-center gap-1 bg-[#F39C12] text-white text-xs font-bold px-2.5 py-1 rounded-full">
+                  نکته کلیدی تظاهر بالینی
+                </span>
+              </div>
+
+              <h2 class="text-lg sm:text-xl font-extrabold text-[#183B37] mb-3">
+                الگوی طلایی ضعف عضلانی در میوپاتی‌های التهابی (<span class="en" dir="ltr">IIM</span>)
+              </h2>
+
+              <div class="space-y-3 text-sm sm:text-base text-[#1F2D3D]">
+                <p>
+                  میوپاتی‌های التهابی ایدیوپاتیک (<span class="en" dir="ltr">Idiopathic Inflammatory Myopathies — IIM</span>) گروهی از بیماری‌های سیستمیک خودایمنی عضلات اسکلتی هستند که چهار زیرگروه اصلی دارند: <span class="en" dir="ltr">Polymyositis (PM)</span> (پلی‌میوزیت)، <span class="en" dir="ltr">Dermatomyositis (DM)</span> (درماتومیوزیت)، <span class="en" dir="ltr">Inclusion Body Myositis (IBM)</span> (میوزیت با اجسام انکلوزیون) و <span class="en" dir="ltr">Immune-Mediated Necrotizing Myopathy (IMNM)</span> (میوپاتی نکروزان با واسطه ایمنی).
+                </p>
+
+                <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-2">
+                  <p class="font-extrabold text-[#183B37]">🎯 مشخصات بالینی کلاسیک (در <span class="en" dir="ltr">PM, DM, IMNM</span>):</p>
+                  <ul class="list-disc pr-5 space-y-1.5 text-sm">
+                    <li><strong>ضعف متقارن عضلات پروگزیمال (<span class="en" dir="ltr">Symmetric Proximal Muscle Weakness</span>):</strong> سیر تحت‌حاد طی هفته‌ها تا ماه‌ها؛ درگیری کمربند لگنی (دشواری در بالا رفتن از پله، بلند شدن از صندلی یا توالت فرنگی) و کمربند شانه‌ای (دشواری در شانه کردن مو و برداشتن اشیاء از بالای سر).</li>
+                    <li><strong>ضعف فلکسورهای گردن (<span class="en" dir="ltr">Neck Flexor Weakness</span>):</strong> ناتوانی در بلند کردن سر از روی بالش و نشانه مهم فعالیت بیماری.</li>
+                    <li><strong>درگیری عضلات حلق و مری (<span class="en" dir="ltr">Pharyngeal / Upper Esophageal Striated Muscle</span>):</strong> ایجاد <span class="en" dir="ltr">Oropharyngeal Dysphagia</span> (دیسفاژی اوروفارنژیال)، رگورژیتاسیون بینی و خطر پنومونی آسپیراسیون (نشان‌دهنده شدت بیماری).</li>
+                    <li><strong>مصونیت عضلات چشم و صورت (<span class="en" dir="ltr">Ocular & Facial Sparing</span>):</strong> برخلاف <span class="en" dir="ltr">Myasthenia Gravis</span> (میاستنی گراویس)، پتوز (<span class="en" dir="ltr">Ptosis</span>) و دوبینی (<span class="en" dir="ltr">Diplopia</span>) در <span class="en" dir="ltr">IIM</span> دیده <strong>نمی‌شود</strong>! همچنین رفلکس‌های وتری عمقی (<span class="en" dir="ltr">DTRs</span>) تا مراحل پیشرفته آتروفی طبیعی باقی می‌مانند و اختلال حسی وجود ندارد.</li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Cream Pearl Box -->
+              <div class="pearl-box text-sm sm:text-base">
+                <div class="font-extrabold text-[#B9770E] mb-1">💡 مروارید بالینی (درد عضلانی یا میالژی):</div>
+                <p>
+                  در اغلب بیماران مبتلا به <span class="en" dir="ltr">IIM</span>، بیماران از <strong>ضعف بدون درد</strong> (ناتوانی عملکردی) شکایت دارند و میالژی (<span class="en" dir="ltr">Myalgia</span>) یا وجود ندارد یا بسیار خفیف است. اگر بیماری با <strong>درد شدید و حاد عضلات</strong> مراجعه کرد، پیش از <span class="en" dir="ltr">PM/DM</span> به <strong>میوزیت عفونی (باکتریال یا ویروسی)، <span class="en" dir="ltr">Polymyalgia Rheumatica (PMR)</span> (پلی‌میالژیا روماتیکا — که در آن قدرت عضله و <span class="en" dir="ltr">CK</span> کاملاً نرمال است!) یا فیبرومیالژی</strong> فکر کنید.
+                </p>
+              </div>
+
+              ${unlockedStep === 2 ? `
+                <div class="mt-5">
+                  <button type="button" onclick="advanceStep(3)" class="btn-primary">
+                    <span>ادامه به درسنامه درماتومیوزیت</span>
+                    <span>←</span>
+                  </button>
+                </div>
+              ` : ''}
+            </article>
+          `;
+
+        // STEP 3: Concept Lesson 2 (Dermatomyositis Cutaneous Signs & Malignancy)
+        case 3:
+          return `
+            <article id="step-card-3" class="helix-card">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="inline-flex items-center gap-1 bg-[#FEF5E7] text-[#D35400] text-xs font-extrabold px-3 py-1 rounded-full">
+                  📘 گام ۳ • درسنامه ۲
+                </span>
+                <span class="inline-flex items-center gap-1 bg-[#F39C12] text-white text-xs font-bold px-2.5 py-1 rounded-full">
+                  تظاهرات پوستی و غربالگری سرطان
+                </span>
+              </div>
+
+              <h2 class="text-lg sm:text-xl font-extrabold text-[#183B37] mb-3">
+                نشانه‌های پاتوگنومونیک درماتومیوزیت (<span class="en" dir="ltr">Dermatomyositis</span>) و ارتباط با بدخیمی
+              </h2>
+
+              <div class="space-y-3 text-sm sm:text-base text-[#1F2D3D]">
+                <p>
+                  درماتومیوزیت با ضایعات پوستی مشخصه‌ای شناخته می‌شود که می‌توانند همزمان، بعد یا حتی ماه‌ها قبل از ضعف عضلانی ظاهر شوند (در نوع <span class="en" dir="ltr">Clinically Amyopathic DM — CADM</span> ضایعات پوستی کلاسیک بدون ضعف بالینی وجود دارند):
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-2">
+                  <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+                    <div class="font-extrabold text-[#183B37] text-sm mb-1">۱. پاپول‌ها و علامت گاترون (<span class="en" dir="ltr">Gottron Papules / Sign</span>)</div>
+                    <p class="text-xs sm:text-sm text-[#566573]"><strong>پاتوگنومونیک:</strong> پاپول‌های بنفش‌رنگ (ویولاسه) و پوسته‌دار روی سطح پشتی مفاصل <span class="en" dir="ltr">MCP</span> و <span class="en" dir="ltr">PIP</span> (دقت کنید: در لوپوس یا <span class="en" dir="ltr">SLE</span> پوست بین مفاصل درگیر می‌شود اما مفاصل <span class="en" dir="ltr">MCP/PIP</span> مصون می‌مانند!). اریتم ماکولار روی آرنج و زانو را <span class="en" dir="ltr">Gottron Sign</span> می‌نامند.</p>
+                  </div>
+                  <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+                    <div class="font-extrabold text-[#183B37] text-sm mb-1">۲. راش هلیوتروپ (<span class="en" dir="ltr">Heliotrope Rash</span>)</div>
+                    <p class="text-xs sm:text-sm text-[#566573]"><strong>پاتوگنومونیک:</strong> تغییر رنگ بنفش‌رنگ (ارغوانی) روی پلک‌های فوقانی همراه با ادم پری‌اوربیتال (<span class="en" dir="ltr">Periorbital Edema</span>).</p>
+                  </div>
+                  <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+                    <div class="font-extrabold text-[#183B37] text-sm mb-1">۳. علائم شال، V و هولستر (<span class="en" dir="ltr">Shawl, V & Holster Signs</span>)</div>
+                    <p class="text-xs sm:text-sm text-[#566573]">اریتم حساس به نور در پشت گردن و شانه‌ها (<span class="en" dir="ltr">Shawl Sign</span>)، جلوی قفسه سینه (<span class="en" dir="ltr">V-Sign</span>) و سطح خارجی ران (<span class="en" dir="ltr">Holster Sign</span>)، همراه با اریتم و دیستروفی کوتیکول ناخن (<span class="en" dir="ltr">Periungual Erythema</span>).</p>
+                  </div>
+                  <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+                    <div class="font-extrabold text-[#183B37] text-sm mb-1">۴. دست مکانیک‌ها (<span class="en" dir="ltr">Mechanic's Hands</span>)</div>
+                    <p class="text-xs sm:text-sm text-[#566573]">هیپرکراتوز، خشکی و ترک‌های افقی تیره در سطح جانبی و پالمار انگشتان (به‌ویژه سطح رادیال انگشت اشاره) که مشخصه <strong>سندرم آنتی‌سنتتاز (<span class="en" dir="ltr">Antisynthetase Syndrome</span>)</strong> است.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cream Pearl Box: Malignancy Association -->
+              <div class="pearl-box text-sm sm:text-base">
+                <div class="font-extrabold text-[#B9770E] mb-1">💡 مروارید حیاتی آزمون (ارتباط <span class="en" dir="ltr">Adult-Onset DM</span> با سرطان):</div>
+                <p>
+                  درماتومیوزیت با شروع در بزرگسالی (به‌ویژه بالای ۴۰–۵۰ سال) در <strong>۱۵ تا ۲۵ درصد موارد</strong> به‌صورت یک سندرم پارانئوپلاستیک همراه با <strong>بدخیمی پنهان (<span class="en" dir="ltr">Occult Malignancy</span>)</strong> (شایع‌ترین‌ها: تخمدان، ریه، دستگاه گوارش، پستان، پانکراس و نازوفارنکس) رخ می‌دهد. بیشترین خطر بدخیمی در بیماران دارای اتوآنتی‌بادی‌های <strong><span class="en" dir="ltr">Anti-TIF1-γ</span></strong> و <strong><span class="en" dir="ltr">Anti-NXP2</span></strong> دیده می‌شود؛ بنابراین غربالگری جامع سرطان بر اساس سن، جنس و <span class="en" dir="ltr">CT</span> قفسه سینه/شکم/لگن ضروری است! (در مقابل، درماتومیوزیت نوجوانان یا <span class="en" dir="ltr">Juvenile DM</span> با سرطان مرتبط نیست بلکه با <span class="en" dir="ltr">Calcinosis Cutis</span> و واسکولوپاتی گوارشی همراه است).
+                </p>
+              </div>
+
+              ${unlockedStep === 3 ? `
+                <div class="mt-5">
+                  <button type="button" onclick="advanceStep(4)" class="btn-primary">
+                    <span>ادامه به آزمون مفهومی ۱</span>
+                    <span>←</span>
+                  </button>
+                </div>
+              ` : ''}
+            </article>
+          `;
+
+        // STEP 4: Guess / Test Yourself 1 (Antisynthetase Syndrome)
+        case 4:
+          return `
+            <article id="step-card-4" class="helix-card">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="inline-flex items-center gap-1 bg-[#F5EEF8] text-[#8E44AD] text-xs font-extrabold px-3 py-1 rounded-full">
+                  🧠 گام ۴ • حدس بزن (سندرم آنتی‌سنتتاز)
+                </span>
+              </div>
+
+              <h3 class="text-base sm:text-lg font-extrabold text-[#183B37] mb-3">
+                خانم ۴۶ ساله‌ای با ضعف پروگزیمال اندام‌ها، تب متناوب، پدیده رینود (<span class="en" dir="ltr">Raynaud's Phenomenon</span>)، آرترالژی غیراروزیو دست‌ها و ترک‌های هیپرکراتوتیک در کنار انگشتان (<span class="en" dir="ltr">Mechanic's Hands</span>) مراجعه کرده است. مثبت شدن کدام اتوآنتی‌بادی و انجام فوری کدام اقدام تشخیصی در این بیمار ضروری است؟
+              </h3>
+
+              <div class="space-y-2.5">
+                ${[
+                  {
+                    id: 'A',
+                    text: 'آنتی‌بادی <span class="en" dir="ltr">Anti-Jo-1</span> (ضد هیستیدیل-tRNA سنتتاز) ← انجام فوری <span class="en" dir="ltr">HRCT</span> قفسه سینه و تست‌های عملکرد ریه (<span class="en" dir="ltr">PFT / DLCO</span>) به دلیل شیوع بالای <span class="en" dir="ltr">Interstitial Lung Disease (ILD)</span>'
+                  },
+                  {
+                    id: 'B',
+                    text: 'آنتی‌بادی <span class="en" dir="ltr">Anti-Mi-2</span> ← انجام فوری بیوپسی مغز استخوان به دلیل ارتباط قطعی با لوسمی میلوئید حاد (<span class="en" dir="ltr">AML</span>)'
+                  },
+                  {
+                    id: 'C',
+                    text: 'آنتی‌بادی <span class="en" dir="ltr">Anti-SRP</span> ← شروع فوری مونوتراپی با هیدروکسی‌کلروکین و پرهیز از هرگونه داروی سرکوبگر ایمنی'
+                  },
+                  {
+                    id: 'D',
+                    text: 'آنتی‌بادی <span class="en" dir="ltr">Anti-Centromere</span> ← انجام فوری آرتروسنتز مفاصل <span class="en" dir="ltr">DIP</span> برای رد نقرس مزمن'
+                  }
+                ].map(opt => {
+                  let cls = 'quiz-option';
+                  if (state.q4.submitted) {
+                    cls += ' locked';
+                    if (opt.id === 'A') cls += ' correct';
+                    else if (state.q4.selected === opt.id) cls += ' wrong';
+                  } else if (state.q4.selected === opt.id) {
+                    cls += ' selected';
+                  }
+                  return `
+                    <button type="button" class="${cls}" onclick="selectQ4Option('${opt.id}')">
+                      <span class="font-extrabold text-[#8E44AD] min-w-[24px]">${opt.id})</span>
+                      <span class="text-sm sm:text-base">${opt.text}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="mt-4">
+                <p class="text-xs font-bold text-[#566573] mb-2">میزان اطمینان شما به پاسختان:</p>
+                <div class="flex gap-2">
+                  <button type="button" class="conf-btn ${state.q4.confidence === 'sure' ? 'active-sure' : ''}" onclick="setQ4Conf('sure')">😎 مطمئنم</button>
+                  <button type="button" class="conf-btn ${state.q4.confidence === 'unsure' ? 'active-unsure' : ''}" onclick="setQ4Conf('unsure')">🤔 شک دارم</button>
+                </div>
+              </div>
+
+              ${!state.q4.submitted ? `
+                <div class="mt-4">
+                  <button type="button" onclick="submitQ4()" class="btn-primary" ${(!state.q4.selected || !state.q4.confidence) ? 'disabled' : ''}>
+                    بررسی پاسخ
+                  </button>
+                </div>
+              ` : `
+                <div class="${state.q4.selected === 'A' ? 'success-box' : 'error-box'} text-sm sm:text-base">
+                  <p class="font-extrabold mb-1">${state.q4.selected === 'A' ? '✅ دقیقاً درست است! سندرم آنتی‌سنتتاز را کامل شناختید.' : '❌ گزینه صحیح الف است. تحلیل گزینه‌ها:'}</p>
+                  <ul class="list-disc pr-5 space-y-1 mt-1">
+                    <li><strong>چرا الف درست است؟</strong> ترکیب کلاسیک <strong>میوزیت + <span class="en" dir="ltr">ILD</span> + آرتریت غیراروزیو + پدیده رینود + تب + <span class="en" dir="ltr">Mechanic's Hands</span></strong> تشکیل‌دهنده <span class="en" dir="ltr">Antisynthetase Syndrome</span> (سندرم آنتی‌سنتتاز) است که شایع‌ترین اتوآنتی‌بادی آن <strong><span class="en" dir="ltr">Anti-Jo-1</span></strong> است. چون <span class="en" dir="ltr">ILD</span> (بیماری بینابینی ریه) عامل اصلی مرگ‌ومیر در این سندرم است، <span class="en" dir="ltr">HRCT</span> ریه و <span class="en" dir="ltr">PFT</span> باید فوراً انجام شوند.</li>
+                    <li><strong>چرا ب غلط است؟</strong> <span class="en" dir="ltr">Anti-Mi-2</span> با درماتومیوزیت کلاسیک پوستی (راش شال و گاترون)، پیش‌آگهی خوب، پاسخ عالی به استروئید و خطر بسیار پایین بدخیمی یا <span class="en" dir="ltr">ILD</span> همراه است.</li>
+                    <li><strong>چرا ج غلط است؟</strong> <span class="en" dir="ltr">Anti-SRP</span> مشخصه میوپاتی نکروزان شدید (<span class="en" dir="ltr">IMNM</span>) است که نیاز به درمان تهاجمی (استروئید + <span class="en" dir="ltr">IVIG / Rituximab</span>) دارد، نه هیدروکسی‌کلروکین.</li>
+                    <li><strong>چرا د غلط است؟</strong> <span class="en" dir="ltr">Anti-Centromere</span> مربوط به اسکلرودرمی محدود (<span class="en" dir="ltr">Limited Cutaneous SSc / CREST</span>) است.</li>
+                  </ul>
+                </div>
+                ${unlockedStep === 4 ? `
+                  <div class="mt-5">
+                    <button type="button" onclick="advanceStep(5)" class="btn-primary">
+                      <span>ادامه به بررسی‌های تشخیصی و اتوآنتی‌بادی‌ها</span>
+                      <span>←</span>
+                    </button>
+                  </div>
+                ` : ''}
+              `}
+            </article>
+          `;
+
+        // STEP 5: Concept Lesson 3 (Diagnostic Workup & MSAs)
+        case 5:
+          return `
+            <article id="step-card-5" class="helix-card">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="inline-flex items-center gap-1 bg-[#FEF5E7] text-[#D35400] text-xs font-extrabold px-3 py-1 rounded-full">
+                  📘 گام ۵ • درسنامه ۳
+                </span>
+                <span class="inline-flex items-center gap-1 bg-[#F39C12] text-white text-xs font-bold px-2.5 py-1 rounded-full">
+                  آزمایشگاه، EMG، MRI و بیوپسی
+                </span>
+              </div>
+
+              <h2 class="text-lg sm:text-xl font-extrabold text-[#183B37] mb-3">
+                اقدامات پاراکلینیک و نقشه اتوآنتی‌بادی‌های اختصاصی میوزیت (<span class="en" dir="ltr">MSAs</span>)
+              </h2>
+
+              <div class="space-y-3 text-sm sm:text-base text-[#1F2D3D]">
+                <ul class="list-disc pr-5 space-y-1.5">
+                  <li><strong>آنزیم‌های عضلانی سرم:</strong> <strong><span class="en" dir="ltr">Creatine Kinase (CK)</span></strong> حساس‌ترین و اختصاصی‌ترین آنزیم است (می‌تواند تا ۱۰ تا ۵۰ برابر نرمال بالا برود؛ اگرچه در <span class="en" dir="ltr">DM</span> و <span class="en" dir="ltr">IBM</span> ممکن است نرمال یا فقط کمی بالا باشد). <span class="en" dir="ltr">Aldolase</span>، <span class="en" dir="ltr">AST</span>، <span class="en" dir="ltr">ALT</span> و <span class="en" dir="ltr">LDH</span> نیز افزایش می‌یابند (تله بالینی: بالا رفتن <span class="en" dir="ltr">AST/ALT</span> به دلیل آسیب عضلانی را با هپاتیت اشتباه نگیرید!).</li>
+                  <li><strong>الکترومیوگرافی (<span class="en" dir="ltr">EMG</span>):</strong> تریاد کلاسیک میوپاتیک شامل: (۱) افزایش فعالیت خودبه‌خودی در استراحت (<span class="en" dir="ltr">Fibrillations</span> و <span class="en" dir="ltr">Positive Sharp Waves</span> — نشانه نکروز/التهاب فعال فیبر عضله)، (۲) پتانسیل‌های واحد حرکتی (<span class="en" dir="ltr">MUAPs</span>) با <strong>دامنه کوتاه، زمان کوتاه و چندفازی (<span class="en" dir="ltr">Small-amplitude, Short-duration Polyphasic MUAPs</span>)</strong> و (۳) تخلیه‌های تکراری کمپلکس (<span class="en" dir="ltr">Complex Repetitive Discharges</span>).</li>
+                  <li><strong>تصویربرداری <span class="en" dir="ltr">MRI</span> عضله (نمای <span class="en" dir="ltr">STIR</span>):</strong> وجود ادم عضلانی (<span class="en" dir="ltr">Muscle Edema</span>) را نشان می‌دهد و بهترین ابزار برای انتخاب محل دقیق بیوپسی عضله (اجتناب از نمونه‌برداری کاذب منفی) است.</li>
+                </ul>
+
+                <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-2">
+                  <p class="font-extrabold text-[#183B37]">🧬 راهنمای سریع اتوآنتی‌بادی‌های اختصاصی (<span class="en" dir="ltr">Myositis-Specific Autoantibodies</span>):</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                      <strong class="text-[#148F77]"><span class="en" dir="ltr">Anti-Mi-2</span>:</strong> درماتومیوزیت کلاسیک پوستی؛ پاسخ عالی به استروئید و پیش‌آگهی مطلوب.
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                      <strong class="text-[#C0392B]"><span class="en" dir="ltr">Anti-MDA5</span>:</strong> درماتومیوزیت بدون ضعف بالینی (<span class="en" dir="ltr">CADM</span>) + زخم‌های پوستی نکروتیک + <strong><span class="en" dir="ltr">Rapidly Progressive Fatal ILD</span></strong> (بیماری بینابینی ریه برق‌آسا و کشنده!).
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                      <strong class="text-[#D35400]"><span class="en" dir="ltr">Anti-TIF1-γ / Anti-NXP2</span>:</strong> بالاترین ریسک همراهی با <strong>بدخیمی پنهان</strong> در بزرگسالان.
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                      <strong class="text-[#8E44AD]"><span class="en" dir="ltr">Anti-SRP / Anti-HMGCR</span>:</strong> مشخصه <strong><span class="en" dir="ltr">IMNM</span></strong> (میوپاتی نکروزان شدید با <span class="en" dir="ltr">CK &gt; 5,000–10,000</span>؛ <span class="en" dir="ltr">Anti-HMGCR</span> اغلب پس از مصرف استاتین ایجاد می‌شود).
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cream Pearl Box: Biopsy Rule -->
+              <div class="pearl-box text-sm sm:text-base">
+                <div class="font-extrabold text-[#B9770E] mb-1">💡 قانون طلایی پیش از بیوپسی عضله (<span class="en" dir="ltr">Muscle Biopsy Trap!</span>):</div>
+                <p>
+                  هرگز از عضله‌ای که اخیراً سوزن <span class="en" dir="ltr">EMG</span> در آن فرو رفته است بیوپسی نگیرید! ورود سوزن <span class="en" dir="ltr">EMG</span> باعث التهاب موضعی و نکروز فیبر عضلانی می‌شود (<span class="en" dir="ltr">Needle Myopathy Artifact</span>) که می‌تواند در پاتولوژی به اشتباه میوزیت گزارش شود. همواره <span class="en" dir="ltr">EMG</span> را در یک سمت بدن انجام دهید و <strong>از عضله قرینه در اندام سمت مقابل (<span class="en" dir="ltr">Contralateral Limb</span>)</strong> بیوپسی بگیرید!
+                </p>
+              </div>
+
+              ${unlockedStep === 5 ? `
+                <div class="mt-5">
+                  <button type="button" onclick="advanceStep(6)" class="btn-primary">
+                    <span>ادامه به مقایسه پاتولوژی PM و DM</span>
+                    <span>←</span>
+                  </button>
+                </div>
+              ` : ''}
+            </article>
+          `;
+
+        // STEP 6: Two Cases, One Difference (PM vs DM Pathology)
+        case 6:
+          return `
+            <article id="step-card-6" class="helix-card">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="inline-flex items-center gap-1 bg-[#F5EEF8] text-[#8E44AD] text-xs font-extrabold px-3 py-1 rounded-full">
+                  ⚖️ گام ۶ • دو کیس، یه تفاوت
+                </span>
+              </div>
+
+              <h3 class="text-base sm:text-lg font-extrabold text-[#183B37] mb-2">
+                تفاوت ایمونوپاتولوژی در بیوپسی عضله: پلی‌میوزیت (<span class="en" dir="ltr">PM</span>) در برابر درماتومیوزیت (<span class="en" dir="ltr">DM</span>)
+              </h3>
+              <p class="text-xs sm:text-sm text-[#566573] mb-4">
+                یافته‌های میکروسکوپی دو بیوپسی زیر را مقایسه کنید و سپس دکمه «نمایش تفاوت کلیدی پاتوفیزیولوژیک» را بزنید:
+              </p>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <!-- PM Pathology -->
+                <div class="p-4 rounded-2xl bg-[#E8F8F5] border border-[#148F77]/30">
+                  <span class="inline-block bg-[#148F77] text-white text-xs font-bold px-2.5 py-0.5 rounded-full mb-2">بیوپسی الف: پلی‌میوزیت (<span class="en" dir="ltr">PM</span>)</span>
+                  <ul class="text-xs sm:text-sm space-y-2 text-[#1F2D3D]">
+                    <li><strong>محل ارتشاح التهابی:</strong> ارتشاح لنفوسیتی در داخل فاسیکول عضلانی (<span class="en" dir="ltr">Endomysial Infiltrate</span>).</li>
+                    <li><strong>سلول ایمنی غالب:</strong> لنفوسیت‌های <strong><span class="en" dir="ltr">CD8+ Cytotoxic T-Cells</span></strong> (سلول‌های T کشنده) و ماکروفاژها که مستقیماً به فیبرهای عضلانی سالم و غیرنکروتیک بیان‌کننده <span class="en" dir="ltr">MHC Class I</span> حمله می‌کنند.</li>
+                    <li><strong>عروق خونی:</strong> آسیب اولیه به مویرگ‌ها وجود ندارد؛ آتروفی پریفاسیکولار دیده نمی‌شود.</li>
+                  </ul>
+                </div>
+
+                <!-- DM Pathology -->
+                <div class="p-4 rounded-2xl bg-[#FEF5E7] border border-[#F39C12]/40">
+                  <span class="inline-block bg-[#D35400] text-white text-xs font-bold px-2.5 py-0.5 rounded-full mb-2">بیوپسی ب: درماتومیوزیت (<span class="en" dir="ltr">DM</span>)</span>
+                  <ul class="text-xs sm:text-sm space-y-2 text-[#1F2D3D]">
+                    <li><strong>محل ارتشاح التهابی:</strong> ارتشاح التهابی در اطراف عروق و سپتوم‌ها (<span class="en" dir="ltr">Perivascular & Perimysial Infiltrate</span>).</li>
+                    <li><strong>سلول ایمنی غالب:</strong> لنفوسیت‌های <strong><span class="en" dir="ltr">CD4+ T-Cells</span>، سلول‌های <span class="en" dir="ltr">B</span> و سلول‌های دندریتیک پلاسموسیتوئید</strong> (تولیدکننده اینترفرون نوع ۱).</li>
+                    <li><strong>نمای پاتوگنومونیک:</strong> رسوب کمپلکس حمله غشایی کمپلمان (<span class="en" dir="ltr">C5b-9 MAC</span>) در مویرگ‌های اندومیزیال ← ایسکمی و <strong>آتروفی پریفاسیکولار (<span class="en" dir="ltr">Perifascicular Atrophy</span>)</strong>.</li>
+                  </ul>
+                </div>
+              </div>
+
+              ${!state.q6.revealed ? `
+                <div class="mt-4">
+                  <button type="button" onclick="revealQ6()" class="btn-primary">
+                    نمایش تفاوت کلیدی پاتوفیزیولوژیک
+                  </button>
+                </div>
+              ` : `
+                <div class="success-box text-sm sm:text-base">
+                  <p class="font-extrabold mb-1">🔬 جمع‌بندی طلایی پاتولوژی (سؤال کلاسیک بورد):</p>
+                  <p>
+                    • در <strong><span class="en" dir="ltr">PM</span> (و <span class="en" dir="ltr">IBM</span>)</strong>، مکانیسم <strong>ایمنی سلولی مستقیم (<span class="en" dir="ltr">CD8+ T-cell</span>)</strong> در ناحیه <strong><span class="en" dir="ltr">Endomysial</span></strong> است و فیبرهای غیرنکروتیک بیان‌کننده <span class="en" dir="ltr">MHC-I</span> تهاجم می‌بینند.
+                  </p>
+                  <p class="mt-1">
+                    • در <strong><span class="en" dir="ltr">DM</span></strong>، مکانیسم <strong>میکروآنژیوپاتی با واسطه کمپلمان (<span class="en" dir="ltr">C5b-9 MAC</span>)</strong> در ناحیه <strong><span class="en" dir="ltr">Perivascular / Perimysial</span></strong> همراه با <span class="en" dir="ltr">CD4+ T-cells</span> و سلول‌های <span class="en" dir="ltr">B</span> است که با ایجاد ایسکمی در حاشیه فاسیکول‌ها منجر به <strong><span class="en" dir="ltr">Perifascicular Atrophy</span></strong> می‌شود (که حتی در غیاب ارتشاح التهابی گسترده، برای تشخیص <span class="en" dir="ltr">DM</span> تشخیصی است!).
+                  </p>
+                </div>
+                ${unlockedStep === 6 ? `
+                  <div class="mt-5">
+                    <button type="button" onclick="advanceStep(7)" class="btn-primary">
+                      <span>ادامه به آزمون مفهومی ۲</span>
+                      <span>←</span>
+                    </button>
+                  </div>
+                ` : ''}
+              `}
+            </article>
+          `;
+
+        // STEP 7: Guess / Test Yourself 2 (Statin-triggered Anti-HMGCR IMNM)
+        case 7:
+          return `
+            <article id="step-card-7" class="helix-card">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="inline-flex items-center gap-1 bg-[#F5EEF8] text-[#8E44AD] text-xs font-extrabold px-3 py-1 rounded-full">
+                  🩺 گام ۷ • محک بزن (سناریوی دارویی و خودایمنی)
+                </span>
+              </div>
+
+              <h3 class="text-base sm:text-lg font-extrabold text-[#183B37] mb-3">
+                آقای ۶۱ ساله‌ای که به مدت ۲ سال <span class="en" dir="ltr">Atorvastatin</span> (آتورواستاتین) مصرف می‌کرده، دچار ضعف شدید و پیشرونده عضلات پروگزیمال شده و <span class="en" dir="ltr">CK = 12,000 U/L</span> دارد. با وجود <u>قطع کامل استاتین به مدت ۳ ماه</u>، ضعف عضلانی او همچنان بدتر شده و <span class="en" dir="ltr">CK</span> روی <span class="en" dir="ltr">10,500 U/L</span> باقی مانده است. در بیوپسی عضله نکروز گسترده فیبرها بدون ارتشاح لنفوسیتی قابل توجه دیده می‌شود. تشخیص و درمان صحیح کدام است؟
+              </h3>
+
+              <div class="space-y-2.5">
+                ${[
+                  {
+                    id: 'A',
+                    text: 'میوپاتی نکروزان با واسطه ایمنی (<span class="en" dir="ltr">IMNM</span>) مرتبط با آنتی‌بادی <span class="en" dir="ltr">Anti-HMGCR</span> ← شروع درمان تهاجمی سرکوبگر ایمنی با گلوکوکورتیکوئید دوز بالا همراه با <span class="en" dir="ltr">IVIG</span> یا ریتوکسیماب'
+                  },
+                  {
+                    id: 'B',
+                    text: 'میوپاتی سمی ساده ناشی از استاتین (<span class="en" dir="ltr">Self-limited Statin Myopathy</span>) ← صبر و اطمینان‌بخشی به مدت ۶ ماه دیگر بدون تجویز داروی سرکوبگر ایمنی'
+                  },
+                  {
+                    id: 'C',
+                    text: 'جایگزینی آتورواستاتین با <span class="en" dir="ltr">Rosuvastatin</span> (روزوواستاتین) با دوز بالا همراه با کوآنزیم <span class="en" dir="ltr">Q10</span>'
+                  },
+                  {
+                    id: 'D',
+                    text: 'میوپاتی هیپوتیروئیدی ثانویه ← شروع لووتیروکسین و پرهیز کامل از کورتیکواستروئیدها'
+                  }
+                ].map(opt => {
+                  let cls = 'quiz-option';
+                  if (state.q7.submitted) {
+                    cls += ' locked';
+                    if (opt.id === 'A') cls += ' correct';
+                    else if (state.q7.selected === opt.id) cls += ' wrong';
+                  } else if (state.q7.selected === opt.id) {
+                    cls += ' selected';
+                  }
+                  return `
+                    <button type="button" class="${cls}" onclick="selectQ7Option('${opt.id}')">
+                      <span class="font-extrabold text-[#8E44AD] min-w-[24px]">${opt.id})</span>
+                      <span class="text-sm sm:text-base">${opt.text}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="mt-4">
+                <p class="text-xs font-bold text-[#566573] mb-2">میزان اطمینان شما به پاسختان:</p>
+                <div class="flex gap-2">
+                  <button type="button" class="conf-btn ${state.q7.confidence === 'sure' ? 'active-sure' : ''}" onclick="setQ7Conf('sure')">😎 مطمئنم</button>
+                  <button type="button" class="conf-btn ${state.q7.confidence === 'unsure' ? 'active-unsure' : ''}" onclick="setQ7Conf('unsure')">🤔 شک دارم</button>
+                </div>
+              </div>
+
+              ${!state.q7.submitted ? `
+                <div class="mt-4">
+                  <button type="button" onclick="submitQ7()" class="btn-primary" ${(!state.q7.selected || !state.q7.confidence) ? 'disabled' : ''}>
+                    بررسی پاسخ
+                  </button>
+                </div>
+              ` : `
+                <div class="${state.q7.selected === 'A' ? 'success-box' : 'error-box'} text-sm sm:text-base">
+                  <p class="font-extrabold mb-1">${state.q7.selected === 'A' ? '✅ فوق‌العاده! تشخیص افتراقی حیاتی بین میوپاتی سمی استاتین و IMNM را بلد هستید.' : '❌ گزینه صحیح الف است. دلیل اهمیت این افتراق:'}</p>
+                  <ul class="list-disc pr-5 space-y-1 mt-1">
+                    <li><strong>چرا الف درست است؟</strong> میوپاتی سمی معمول استاتین ظرف چند هفته تا حداکثر ۲ ماه پس از قطع دارو خودبه‌خود بهبود می‌یابد. اما اگر ضعف شدید و <span class="en" dir="ltr">CK</span> بسیار بالا (&gt;۵,۰۰۰–۱۰,۰۰۰) <strong>پس از قطع استاتین تداوم یا پیشرفت یابد</strong>، استاتین باعث تحریک یک بیماری خودایمنی واقعی به نام <strong><span class="en" dir="ltr">IMNM</span> با آنتی‌بادی <span class="en" dir="ltr">Anti-HMGCR</span></strong> شده است که به درمان تهاجمی ایمونوساپرسیو (استروئید + <span class="en" dir="ltr">IVIG</span> یا <span class="en" dir="ltr">Rituximab</span>) نیاز دارد.</li>
+                    <li><strong>چرا ب و ج غلط‌اند؟</strong> صبر کردن بیشتر منجر به آتروفی دائمی عضله می‌شود و تجویز مجدد هر نوع استاتین (حتی روزوواستاتین) در این بیماران اکیداً ممنوع است.</li>
+                  </ul>
+                </div>
+                ${unlockedStep === 7 ? `
+                  <div class="mt-5">
+                    <button type="button" onclick="advanceStep(8)" class="btn-primary">
+                      <span>ادامه به چالش «غلط رو پیدا کن»</span>
+                      <span>←</span>
+                    </button>
+                  </div>
+                ` : ''}
+              `}
+            </article>
+          `;
+
+        // STEP 8: Spot the Error
+        case 8:
+          const segments8 = [
+            { id: 1, text: 'بیمار خانم ۵۲ ساله‌ای است که با ضعف متقارن و پیشرونده عضلات کمربند شانه‌ای و لگنی طی ۲ ماه مراجعه کرده است.', isError: false },
+            { id: 2, text: 'در معاینه بالینی، بیمار قادر به بلند شدن از صندلی بدون کمک دست نیست و ضعف فلکسورهای گردن نیز دارد.', isError: false },
+            { id: 3, text: 'در پلی‌میوزیت و درماتومیوزیت، ضعف برجسته عضلات دیستال همراه با پتوز چشمی و از بین رفتن زودرس رفلکس‌های وتری عمقی یافته کلاسیک است.', isError: true },
+            { id: 4, text: 'در آزمایش خون، سطح سرمی کراتین کیناز (CK) و آلدولاز به‌طور قابل توجهی افزایش یافته است.', isError: false },
+            { id: 5, text: 'درمان خط اول شامل شروع کورتیکواستروئید با دوز بالا همراه با فیزیوتراپی و غربالگری بدخیمی متناسب با سن است.', isError: false }
+          ];
+          return `
+            <article id="step-card-8" class="helix-card">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="inline-flex items-center gap-1 bg-[#F5EEF8] text-[#8E44AD] text-xs font-extrabold px-3 py-1 rounded-full">
+                  🕵️ گام ۸ • غلط رو پیدا کن
+                </span>
+              </div>
+
+              <h3 class="text-base sm:text-lg font-extrabold text-[#183B37] mb-2">
+                در خلاصه پرونده بالینی زیر، <u>یک جمله غلط علمی</u> وجود دارد. روی جمله غلط ضربه بزنید!
+              </h3>
+
+              <div class="p-4 sm:p-5 rounded-2xl bg-[#F8FAFC] border-2 border-slate-200 leading-loose text-sm sm:text-base text-[#1F2D3D]">
+                ${segments8.map(seg => {
+                  let cls = 'chart-segment';
+                  if (state.q8.found && seg.isError) cls += ' seg-found';
+                  else if (state.q8.wrongClicks.includes(seg.id)) cls += ' seg-wrong-picked';
+                  return `<span class="${cls}" onclick="clickChartSegment8(${seg.id}, ${seg.isError})">${seg.text}</span> `;
+                }).join('')}
+              </div>
+
+              ${state.q8.wrongClicks.length > 0 && !state.q8.found ? `
+                <div class="pearl-box text-xs sm:text-sm">
+                  ⚠️ جمله‌ای که انتخاب کردید کاملاً صحیح است! دوباره به <strong>الگوی توزیع ضعف عضلانی، عضلات چشم و رفلکس‌ها</strong> دقت کنید.
+                </div>
+              ` : ''}
+
+              ${state.q8.found ? `
+                <div class="error-box text-sm sm:text-base">
+                  <p class="font-extrabold mb-1">🎯 دقیقاً همین جمله غلط است! (اصلاح علمی):</p>
+                  <p>
+                    در <span class="en" dir="ltr">Polymyositis</span> و <span class="en" dir="ltr">Dermatomyositis</span>، ضعف به‌صورت <strong>متقارن و پروگزیمال</strong> است، <strong>عضلات چشم و صورت کاملاً مصون می‌مانند</strong> (پتوز و دوبینی مطرح‌کننده <span class="en" dir="ltr">Myasthenia Gravis</span> یا میوپاتی‌های میتوکندریال است) و <strong>رفلکس‌های وتری عمقی (<span class="en" dir="ltr">DTRs</span>) حفظ می‌شوند</strong> (از بین رفتن زودرس رفلکس‌ها و ضعف دیستال مطرح‌کننده نوروپاتی‌های محیطی مانند <span class="en" dir="ltr">CIDP</span> یا <span class="en" dir="ltr">GBS</span> است).
+                  </p>
+                </div>
+                ${unlockedStep === 8 ? `
+                  <div class="mt-5">
+                    <button type="button" onclick="advanceStep(9)" class="btn-primary">
+                      <span>ادامه به دسته‌بندی سناریوها و حل معمای اول درس</span>
+                      <span>←</span>
+                    </button>
+                  </div>
+                ` : ''}
+              ` : ''}
+            </article>
+          `;
+
+        // STEP 9: Scenario Classification + Opening Case Resolution
+        case 9:
+          const cases9 = [
+            {
+              id: 's1',
+              text: 'مرد ۶۸ ساله با ضعف نامتقارن خم کردن انگشتان دست و عضله چهارسر ران، CK = 350 U/L و مشاهده واکوئل‌های حاشیه‌دار (Rimmed Vacuoles) و رسوب آمیلوئید در بیوپسی.',
+              correct: 'refractory',
+              explain: 'میوزیت با اجسام انکلوزیون (IBM) ← مقاوم به استروئید و داروهای سرکوبگر ایمنی (درمان حمایتی و توانبخشی).'
+            },
+            {
+              id: 's2',
+              text: 'زن ۴۸ ساله با راش بنفش دور پلک (Heliotrope)، پاپول‌های گاترون، ضعف متقارن شانه و لگن و اتوآنتی‌بادی Anti-Mi-2 مثبت.',
+              correct: 'responsive',
+              explain: 'درماتومیوزیت کلاسیک (DM) ← پاسخ‌دهنده به کورتیکواستروئید با دوز بالا (همراه با غربالگری بدخیمی).'
+            },
+            {
+              id: 's3',
+              text: 'مرد ۵۸ ساله با سابقه مصرف سیمواستاتین، ضعف شدید پروگزیمال، CK = 14,000 U/L و اتوآنتی‌بادی Anti-HMGCR مثبت.',
+              correct: 'responsive',
+              explain: 'میوپاتی نکروزان با واسطه ایمنی (IMNM) ← پاسخ‌دهنده به درمان سرکوبگر ایمنی ترکیبی (استروئید + IVIG / ریتوکسیماب).'
+            },
+            {
+              id: 's4',
+              text: 'مرد ۷۲ ساله با سابقه سقوط مکرر به دلیل خالی کردن زانو (ضعف چهارسر ران)، ناتوانی در باز کردن درب بطری و درگیری ارتشاح CD8+ همراه با فیبرهای قرمز ژنده (Ragged Red Fibers).',
+              correct: 'refractory',
+              explain: 'میوزیت با اجسام انکلوزیون (IBM) ← شایع‌ترین میوپاتی اکتسابی بعد از ۵۰ سالگی که به کورتون پاسخ نمی‌دهد.'
+            }
+          ];
+          const allAnswered9 = cases9.every(c => state.q9.answers[c.id]);
+
+          return `
+            <article id="step-card-9" class="helix-card">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="inline-flex items-center gap-1 bg-[#F5EEF8] text-[#8E44AD] text-xs font-extrabold px-3 py-1 rounded-full">
+                  🗂️ گام ۹ • دسته‌بندی سناریوها و رمزگشایی کیس اول
+                </span>
+              </div>
+
+              <h3 class="text-base sm:text-lg font-extrabold text-[#183B37] mb-3">
+                پاسخ به درمان ایمونوساپرسیو را در هر یک از ۴ بیمار زیر مشخص کنید:
+              </h3>
+
+              <div class="space-y-3">
+                ${cases9.map((item, idx) => {
+                  const chosen = state.q9.answers[item.id];
+                  return `
+                    <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+                      <p class="text-sm sm:text-base font-medium text-[#1F2D3D] mb-2.5">
+                        <span class="font-extrabold text-[#148F77]">${idx + 1}.</span> ${item.text}
+                      </p>
+                      <div class="flex flex-col sm:flex-row gap-2">
+                        <button type="button"
+                          onclick="selectQ9('${item.id}', 'responsive')"
+                          class="conf-btn text-xs sm:text-sm px-3 ${chosen === 'responsive' ? 'active-sure' : ''}"
+                          ${state.q9.submitted ? 'disabled' : ''}>
+                          🟢 استروئید پاسخ‌دهنده (PM / DM / IMNM)
+                        </button>
+                        <button type="button"
+                          onclick="selectQ9('${item.id}', 'refractory')"
+                          class="conf-btn text-xs sm:text-sm px-3 ${chosen === 'refractory' ? 'active-unsure' : ''}"
+                          ${state.q9.submitted ? 'disabled' : ''}>
+                          🟠 مقاوم به استروئید (IBM)
+                        </button>
+                      </div>
+                      ${state.q9.submitted ? `
+                        <div class="mt-2.5 p-2.5 rounded-xl text-xs sm:text-sm font-medium ${chosen === item.correct ? 'bg-[#E8F8F5] text-[#0E6251]' : 'bg-[#FDEDEC] text-[#922B21]'}">
+                          ${chosen === item.correct ? '✅ صحیح: ' : '❌ پاسخ صحیح متفاوت است: '} ${item.explain}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              ${!state.q9.submitted ? `
+                <div class="mt-4">
+                  <button type="button" onclick="submitQ9()" class="btn-primary" ${!allAnswered9 ? 'disabled' : ''}>
+                    بررسی دسته‌بندی و مشاهده جواب کیس اول درس
+                  </button>
+                </div>
+              ` : `
+                <!-- Opening Mystery Case Resolution Box -->
+                <div class="success-box text-sm sm:text-base mt-5 border-2 border-[#148F77]">
+                  <div class="flex items-center gap-2 font-extrabold text-[#0E6251] text-base sm:text-lg mb-2">
+                    <span>🎉</span>
+                    <span>جواب کیس اول درس (حل معمای آقای ۶۴ ساله):</span>
+                  </div>
+                  <div class="space-y-2 text-[#183B37]">
+                    <p>
+                      <strong>تشخیص قطعی: <span class="en" dir="ltr">Inclusion Body Myositis (IBM)</span> (میوزیت با اجسام انکلوزیون)!</strong>
+                    </p>
+                    <p>
+                      <span class="en" dir="ltr">IBM</span> شایع‌ترین میوپاتی اکتسابی در افراد <strong>بالای ۵۰ سال</strong> (با غلبه در مردان) است و ۴ نشانه کلیدی دارد که دقیقاً در بیمار ما دیده شد:
+                    </p>
+                    <ul class="list-disc pr-5 space-y-1 text-xs sm:text-sm">
+                      <li><strong>الگوی ضعف منحصربه‌فرد:</strong> برخلاف <span class="en" dir="ltr">PM/DM</span> که متقارن و پروگزیمال هستند، <span class="en" dir="ltr">IBM</span> <strong>نامتقارن (<span class="en" dir="ltr">Asymmetric</span>)</strong> است و همزمان عضلات دیستال اندام فوقانی (به‌ویژه <strong><span class="en" dir="ltr">Deep Finger Flexors</span></strong> یا فلکسورهای عمقی انگشتان) و عضله <strong><span class="en" dir="ltr">Quadriceps</span></strong> (چهارسر ران) را درگیر می‌کند و تا ۶۰٪ بیماران دیسفاژی دارند.</li>
+                      <li><strong>سطح <span class="en" dir="ltr">CK</span>:</strong> نرمال یا فقط به‌طور خفیف بالا (<span class="en" dir="ltr">&lt; 10× ULN</span>، معمولاً زیر ۵۰۰–۱۰۰۰). آنتی‌بادی اختصاصی <span class="en" dir="ltr">Anti-cN1A (NT5C1A)</span> در ۳۰–۶۰٪ موارد مثبت است.</li>
+                      <li><strong>پاتولوژی:</strong> ارتشاح لنفوسیت‌های <span class="en" dir="ltr">CD8+</span> اندومیزیال <strong>همراه با</strong> یافته‌های دژنراتیو شامل <strong><span class="en" dir="ltr">Rimmed Vacuoles</span> (واکوئل‌های حاشیه‌دار)</strong> و رسوبات <strong>آمیلوئید مثبت با رنگ‌آمیزی <span class="en" dir="ltr">Congo Red</span></strong> (و فیبرهای قرمز ژنده میتوکندریال).</li>
+                      <li><strong>چرا استروئید شکست خورد؟</strong> چون <span class="en" dir="ltr">IBM</span> علاوه بر التهاب، یک جزء دژنراتیو قوی دارد و <strong>به‌طور کلاسیک به کورتیکواستروئیدها و داروهای سرکوبگر ایمنی مقاوم است!</strong> (درمان شامل فیزیوتراپی، کاردرمانی، پیشگیری از سقوط و درمان دیسفاژی است).</li>
+                    </ul>
+                  </div>
+                </div>
+                ${unlockedStep === 9 ? `
+                  <div class="mt-5">
+                    <button type="button" onclick="advanceStep(10)" class="btn-primary">
+                      <span>ادامه به درمان پلکانی و تله میوپاتی استروئیدی</span>
+                      <span>←</span>
+                    </button>
+                  </div>
+                ` : ''}
+              `}
+            </article>
+          `;
+
+        // STEP 10: Concept Lesson 4 (Stepwise Management & Steroid-Induced Myopathy Trap)
+        case 10:
+          return `
+            <article id="step-card-10" class="helix-card">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="inline-flex items-center gap-1 bg-[#FEF5E7] text-[#D35400] text-xs font-extrabold px-3 py-1 rounded-full">
+                  📘 گام ۱۰ • درسنامه ۴
+                </span>
+                <span class="inline-flex items-center gap-1 bg-[#F39C12] text-white text-xs font-bold px-2.5 py-1 rounded-full">
+                  درمان پلکانی و تله بالینی استروئید
+                </span>
+              </div>
+
+              <h2 class="text-lg sm:text-xl font-extrabold text-[#183B37] mb-3">
+                الگوریتم درمان <span class="en" dir="ltr">PM / DM / IMNM</span> و افتراق عود بیماری از میوپاتی استروئیدی
+              </h2>
+
+              <div class="space-y-3 text-sm sm:text-base text-[#1F2D3D]">
+                <ol class="list-decimal pr-5 space-y-2">
+                  <li><strong>خط اول درمان (<span class="en" dir="ltr">First-Line Therapy</span>):</strong> <strong>گلوکوکورتیکوئیدهای خوراکی با دوز بالا (<span class="en" dir="ltr">Prednisone 1 mg/kg/day</span>)</strong>؛ در موارد شدید (دیسفاژی شدید، <span class="en" dir="ltr">ILD</span> پیشرونده یا ضعف شدید تنفسی) با پالس وریدی <span class="en" dir="ltr">Methylprednisolone</span> (<span class="en" dir="ltr">1,000 mg/day</span> برای ۳ روز) شروع می‌شود. (نکته: قدرت عضله معمولاً طی ۴ تا ۱۲ هفته برمی‌گردد؛ بسیار کندتر از افت سطح <span class="en" dir="ltr">CK</span>!).</li>
+                  <li><strong>داروهای صرفه‌جوکننده استروئید (<span class="en" dir="ltr">Steroid-Sparing Agents</span>):</strong> در اغلب بیماران همزمان یا زودهنگام <strong><span class="en" dir="ltr">Methotrexate</span></strong> یا <strong><span class="en" dir="ltr">Azathioprine</span></strong> (و یا <span class="en" dir="ltr">Mycophenolate Mofetil</span> به‌ویژه در <span class="en" dir="ltr">ILD</span>) اضافه می‌شود.</li>
+                  <li><strong>موارد مقاوم یا شدید (<span class="en" dir="ltr">Refractory / Severe Cases</span>):</strong>
+                    <ul class="list-disc pr-5 mt-1 text-xs sm:text-sm space-y-1">
+                      <li><strong><span class="en" dir="ltr">IVIG</span> (ایمونوگلوبولین وریدی):</strong> اثربخشی قطعی در درماتومیوزیت مقاوم و خط اول کلیدی در <span class="en" dir="ltr">IMNM</span> (به‌ویژه <span class="en" dir="ltr">Anti-HMGCR</span>).</li>
+                      <li><strong><span class="en" dir="ltr">Rituximab</span> (ریتوکسیماب):</strong> بسیار مؤثر در <span class="en" dir="ltr">Anti-SRP</span> و سندرم آنتی‌سنتتاز (<span class="en" dir="ltr">Anti-Jo-1</span>).</li>
+                    </ul>
+                  </li>
+                </ol>
+              </div>
+
+              <!-- Cream Pearl Box: Steroid-Induced Myopathy Trap -->
+              <div class="pearl-box text-sm sm:text-base">
+                <div class="font-extrabold text-[#B9770E] mb-1">💡 تله کلاسیک امتحانی: عود میوزیت یا «میوپاتی ناشی از استروئید» (<span class="en" dir="ltr">Steroid-Induced Myopathy</span>)؟</div>
+                <p>
+                  فرض کنید بیماری با پلی‌میوزیت پس از ۴ ماه مصرف <span class="en" dir="ltr">Prednisone 60 mg/day</span>، دوباره دچار <strong>تشدید ضعف عضلات پروگزیمال لگن و شانه</strong> می‌شود. چگونه بفهمیم بیماری عود کرده (نیاز به <em>افزایش</em> دارو) یا بیمار دچار <strong>میوپاتی ناشی از استروئید</strong> شده (نیاز به <em>کاهش</em> استروئید)؟
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-2 text-xs sm:text-sm">
+                  <div class="p-3 rounded-xl bg-white border border-amber-300">
+                    <strong class="text-[#C0392B]">عود میوزیت (<span class="en" dir="ltr">Disease Flare</span>):</strong>
+                    <ul class="list-disc pr-4 mt-1">
+                      <li>سطح <span class="en" dir="ltr">CK</span> سرم <strong>افزایش</strong> می‌یابد.</li>
+                      <li>در <span class="en" dir="ltr">EMG</span> فیبریلاسیون فعال (<span class="en" dir="ltr">Irritability</span>) دیده می‌شود.</li>
+                      <li><strong>فلکسورهای گردن (<span class="en" dir="ltr">Neck Flexors</span>)</strong> مجدداً ضعیف می‌شوند.</li>
+                    </ul>
+                  </div>
+                  <div class="p-3 rounded-xl bg-white border border-emerald-300">
+                    <strong class="text-[#0E6251]">میوپاتی استروئیدی (<span class="en" dir="ltr">Steroid Myopathy</span>):</strong>
+                    <ul class="list-disc pr-4 mt-1">
+                      <li>سطح <span class="en" dir="ltr">CK</span> سرم کاملاً <strong>طبیعی (<span class="en" dir="ltr">Normal</span>)</strong> است!</li>
+                      <li>در <span class="en" dir="ltr">EMG</span> فیبریلاسیون فعال وجود <strong>ندارد</strong>.</li>
+                      <li><strong>فلکسورهای گردن سالم (<span class="en" dir="ltr">Spared</span>)</strong> باقی می‌مانند ← درمان: کاهش تدریجی استروئید!</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              ${unlockedStep === 10 ? `
+                <div class="mt-5">
+                  <button type="button" onclick="advanceStep(11)" class="btn-primary">
+                    <span>ادامه به جمع‌بندی جای خالی</span>
+                    <span>←</span>
+                  </button>
+                </div>
+              ` : ''}
+            </article>
+          `;
+
+        // STEP 11: Fill-in-the-Blanks Summary
+        case 11:
+          const blanksInfo11 = [
+            { correct: 'آتروفی پریفاسیکولار (Perifascicular Atrophy)' },
+            { correct: 'میوزیت با اجسام انکلوزیون (IBM)' },
+            { correct: 'نرمال بودن CK و سالم ماندن فلکسورهای گردن' }
+          ];
+          const wordBank11 = [
+            'میوزیت با اجسام انکلوزیون (IBM)',
+            'نرمال بودن CK و سالم ماندن فلکسورهای گردن',
+            'آتروفی پریفاسیکولار (Perifascicular Atrophy)',
+            'افزایش شدید CK و ضعف فلکسورهای گردن',
+            'درماتومیوزیت نوجوانان (JDM)'
+          ];
+          const allFilled11 = state.q11.values.every(v => v !== null);
+
+          const renderBlank11 = (idx) => {
+            const val = state.q11.values[idx];
+            let cls = 'blank-slot';
+            if (!state.q11.checked && state.q11.activeBlank === idx) cls += ' active-slot';
+            if (state.q11.checked) {
+              cls += (val === blanksInfo11[idx].correct) ? ' filled' : ' wrong-slot';
+            } else if (val) {
+              cls += ' filled';
+            }
+            return `<button type="button" class="${cls}" onclick="setActiveBlank11(${idx})">${val || '؟'}</button>`;
+          };
+
+          return `
+            <article id="step-card-11" class="helix-card">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="inline-flex items-center gap-1 bg-[#E8F8F5] text-[#0E6251] text-xs font-extrabold px-3 py-1 rounded-full">
+                  ✍️ گام ۱۱ • جمع‌بندی تعاملی (جای خالی‌ها را پر کنید)
+                </span>
+              </div>
+
+              <p class="text-xs sm:text-sm text-[#566573] mb-3">
+                ابتدا روی جای خالی (<span class="font-bold text-[#8E44AD]">؟</span>) ضربه بزنید و سپس گزینه مناسب را از بانک کلمات زیر انتخاب کنید:
+              </p>
+
+              <div class="space-y-4 text-sm sm:text-base text-[#1F2D3D] leading-loose bg-[#F8FAFC] p-4 rounded-2xl border border-slate-200">
+                <p>
+                  <strong>۱.</strong> در درماتومیوزیت (<span class="en" dir="ltr">DM</span>)، رسوب کمپلکس کمپلمان <span class="en" dir="ltr">C5b-9</span> در مویرگ‌ها منجر به ایسکمی و نمای پاتوگنومونیک ${renderBlank11(0)} می‌شود و در بزرگسالان نیازمند غربالگری دقیق بدخیمی است.
+                </p>
+                <p>
+                  <strong>۲.</strong> در مردان بالای ۵۰ سال، ضعف نامتقارن فلکسورهای دیستال انگشتان دست و عضله چهارسر ران که به کورتیکواستروئید پاسخ نمی‌دهد، مشخصه ${renderBlank11(1)} است.
+                </p>
+                <p>
+                  <strong>۳.</strong> در بیماری که تحت درمان طولانی‌مدت با پردنیزولون دچار تشدید ضعف پروگزیمال می‌شود، ${renderBlank11(2)} به نفع میوپاتی ناشی از استروئید و نیاز به کاهش دوز دارو است.
+                </p>
+              </div>
+
+              ${!state.q11.checked ? `
+                <div class="flex flex-wrap gap-2 mt-4">
+                  ${wordBank11.map(w => `
+                    <button type="button" onclick="pickBlankWord11('${w}')" class="px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#8E44AD]/30 hover:border-[#8E44AD] text-xs sm:text-sm font-bold text-[#183B37] cursor-pointer transition">
+                      ${w}
+                    </button>
+                  `).join('')}
+                </div>
+                <div class="mt-4">
+                  <button type="button" onclick="checkQ11()" class="btn-primary" ${!allFilled11 ? 'disabled' : ''}>
+                    بررسی جمع‌بندی
+                  </button>
+                </div>
+              ` : `
+                <div class="success-box text-sm sm:text-base">
+                  <p class="font-extrabold">✅ سه ستون اصلی مبحث میوپاتی‌های التهابی تثبیت شد:</p>
+                  <p class="mt-1">۱) پاتولوژی شاخص <span class="en" dir="ltr">DM</span>: <strong><span class="en" dir="ltr">Perifascicular Atrophy</span></strong></p>
+                  <p>۲) میوپاتی نامتقارن مقاوم به استروئید بالای ۵۰ سال: <strong><span class="en" dir="ltr">Inclusion Body Myositis (IBM)</span></strong></p>
+                  <p>۳) کلید افتراق میوپاتی استروئیدی: <strong>نرمال بودن <span class="en" dir="ltr">CK</span> و سالم ماندن فلکسورهای گردن</strong></p>
+                </div>
+                ${unlockedStep === 11 ? `
+                  <div class="mt-5">
+                    <button type="button" onclick="advanceStep(12)" class="btn-primary">
+                      <span>ورود به گام ۱۲: مرور ۶ فلش‌کارت نهایی</span>
+                      <span>←</span>
+                    </button>
+                  </div>
+                ` : ''}
+              `}
+            </article>
+          `;
+
+        // STEP 12: Final Flashcard Deck (6 True/False Cards)
+        case 12:
+          const cards12 = [
+            {
+              statement: 'در درماتومیوزیت و پلی‌میوزیت، درگیری عضلات چشم (پتوز و دوبینی) و از بین رفتن زودرس رفلکس‌های وتری عمقی یافته شایعی است.',
+              isTrue: false,
+              correction: 'غلط است! عضلات چشم و صورت در IIM کاملاً مصون می‌مانند (Ocular & Facial Sparing) و رفلکس‌های وتری عمقی حفظ می‌شوند. وجود پتوز و دوبینی مطرح‌کننده میاستنی گراویس است.'
+            },
+            {
+              statement: 'پاپول‌های گاترون (Gottron Papules) روی سطح پشتی مفاصل MCP و PIP و راش هلیوتروپ دور پلک‌ها از علائم پاتوگنومونیک درماتومیوزیت هستند.',
+              isTrue: true,
+              correction: 'درست است! برخلاف لوپوس (SLE) که مفاصل MCP/PIP را رها کرده و پوست بین مفاصل را درگیر می‌کند، درماتومیوزیت دقیقاً روی مفاصل MCP و PIP پاپول‌های گاترون ایجاد می‌کند.'
+            },
+            {
+              statement: 'آنتی‌بادی Anti-MDA5 با درماتومیوزیت بدون ضعف واضح عضلانی (Amyopathic DM)، زخم‌های پوستی و بیماری بینابینی ریه (ILD) برق‌آسا و کشنده همراه است.',
+              isTrue: true,
+              correction: 'درست است! تشخیص زودهنگام Anti-MDA5 و شروع درمان تهاجمی سرکوبگر ایمنی برای نجات جان بیمار حیاتی است.'
+            },
+            {
+              statement: 'در بیماری که به دلیل مصرف استاتین دچار میوپاتی نکروزان با آنتی‌بادی Anti-HMGCR مثبت شده است، صرفاً قطع استاتین برای بهبود کامل کافی است.',
+              isTrue: false,
+              correction: 'غلط است! در IMNM ناشی از Anti-HMGCR، بیماری حتی پس از قطع استاتین پیشرفت می‌کند و نیازمند درمان سرکوبگر ایمنی (کورتیکواستروئید + IVIG یا ریتوکسیماب) است.'
+            },
+            {
+              statement: 'بیوپسی عضله باید همیشه از عضله‌ای گرفته شود که در همان روز تست سوزنی EMG روی آن انجام شده تا دقت تشخیصی بالا برود.',
+              isTrue: false,
+              correction: 'غلط است! سوزن EMG باعث نکروز و التهاب موضعی کاذب (Needle Myopathy Artifact) می‌شود. بیوپسی باید از عضله قرینه در اندام سمت مقابل انجام شود.'
+            },
+            {
+              statement: 'میوزیت با اجسام انکلوزیون (IBM) شایع‌ترین میوپاتی اکتسابی بعد از ۵۰ سالگی است، ضعف نامتقارن دیستال انگشتان و چهارسر ران دارد و به کورتون پاسخ نمی‌دهد.',
+              isTrue: true,
+              correction: 'درست است! IBM به دلیل وجود جزء دژنراتیو (واکوئل‌های حاشیه‌دار و رسوب آمیلوئید) به درمان‌های ایمونوساپرسیو مقاوم است.'
+            }
+          ];
+
+          const idx = state.q12.currentCard;
+          const card = cards12[idx];
+          const userAns = state.q12.answered[idx];
+          const totalAnswered12 = Object.keys(state.q12.answered).length;
+
+          let feedbackHTML = '';
+          if (userAns !== undefined) {
+            const isUserCorrect = (userAns === 'true' && card.isTrue) || (userAns === 'false' && !card.isTrue);
+            feedbackHTML = `
+              <div class="${isUserCorrect ? 'success-box' : 'error-box'} text-sm sm:text-base mt-4">
+                <p class="font-extrabold mb-1">
+                  ${userAns === 'unknown' ? '💡 پاسخ علمی کارت:' : (isUserCorrect ? '✅ کاملاً درست تشخیص دادید!' : '❌ دقت کنید! این عبارت نادرست است:')}
+                </p>
+                <p>${card.correction}</p>
+              </div>
+            `;
+          }
+
+          return `
+            <article id="step-card-12" class="helix-card">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="inline-flex items-center gap-1 bg-[#E8F8F5] text-[#0E6251] text-xs font-extrabold px-3 py-1 rounded-full">
+                  🃏 گام ۱۲ • مرور فلش‌کارت نهایی (${idx + 1} از ${cards12.length})
+                </span>
+                <span class="text-xs font-bold text-[#566573]">تکمیل‌شده: ${totalAnswered12}/${cards12.length}</span>
+              </div>
+
+              <div class="p-5 sm:p-6 rounded-2xl bg-[#183B37] text-white shadow-md">
+                <p class="text-xs text-[#A3E4D7] font-bold mb-2">عبارت زیر درست است یا غلط؟</p>
+                <p class="text-base sm:text-lg font-bold leading-relaxed">${card.statement}</p>
+              </div>
+
+              ${userAns === undefined ? `
+                <div class="grid grid-cols-3 gap-2 mt-4">
+                  <button type="button" onclick="answerFlashcard12('true')" class="conf-btn hover:border-[#148F77] hover:bg-[#E8F8F5] text-[#0E6251]">
+                    ✅ درسته
+                  </button>
+                  <button type="button" onclick="answerFlashcard12('unknown')" class="conf-btn hover:border-[#F39C12] hover:bg-[#FCF6E8] text-[#B9770E]">
+                    🤷 نمی‌دونم
+                  </button>
+                  <button type="button" onclick="answerFlashcard12('false')" class="conf-btn hover:border-[#C0392B] hover:bg-[#FDEDEC] text-[#C0392B]">
+                    ❌ غلطه
+                  </button>
+                </div>
+              ` : `
+                ${feedbackHTML}
+                <div class="mt-4 flex items-center justify-between gap-2">
+                  ${idx > 0 ? `
+                    <button type="button" onclick="gotoFlashcard12(${idx - 1})" class="icon-btn px-4 text-sm">
+                      → کارت قبلی
+                    </button>
+                  ` : '<div></div>'}
+
+                  ${idx < cards12.length - 1 ? `
+                    <button type="button" onclick="gotoFlashcard12(${idx + 1})" class="btn-primary w-auto px-6">
+                      فهمیدم • کارت بعدی ←
+                    </button>
+                  ` : `
+                    <button type="button" onclick="toggleStudyMode()" class="btn-primary w-auto px-6 bg-[#183B37]">
+                      🎓 مشاهده نمای یکپارچه جزوه شب امتحان
+                    </button>
+                  `}
+                </div>
+              `}
+            </article>
+          `;
+      }
+    }
+
+    // =========================================================================
+    // INTERACTIVE HANDLERS
+    // =========================================================================
+    function selectQ4Option(id) {
+      if (state.q4.submitted) return;
+      state.q4.selected = id;
+      renderInteractiveFeed(false);
+    }
+    function setQ4Conf(conf) {
+      if (state.q4.submitted) return;
+      state.q4.confidence = conf;
+      renderInteractiveFeed(false);
+    }
+    function submitQ4() {
+      if (!state.q4.selected || !state.q4.confidence) return;
+      state.q4.submitted = true;
+      renderInteractiveFeed(false);
+    }
+
+    function revealQ6() {
+      state.q6.revealed = true;
+      renderInteractiveFeed(false);
+    }
+
+    function selectQ7Option(id) {
+      if (state.q7.submitted) return;
+      state.q7.selected = id;
+      renderInteractiveFeed(false);
+    }
+    function setQ7Conf(conf) {
+      if (state.q7.submitted) return;
+      state.q7.confidence = conf;
+      renderInteractiveFeed(false);
+    }
+    function submitQ7() {
+      if (!state.q7.selected || !state.q7.confidence) return;
+      state.q7.submitted = true;
+      renderInteractiveFeed(false);
+    }
+
+    function clickChartSegment8(id, isError) {
+      if (state.q8.found) return;
+      if (isError) {
+        state.q8.found = true;
+      } else if (!state.q8.wrongClicks.includes(id)) {
+        state.q8.wrongClicks.push(id);
+      }
+      renderInteractiveFeed(false);
+    }
+
+    function selectQ9(caseId, cat) {
+      if (state.q9.submitted) return;
+      state.q9.answers[caseId] = cat;
+      renderInteractiveFeed(false);
+    }
+    function submitQ9() {
+      state.q9.submitted = true;
+      renderInteractiveFeed(false);
+    }
+
+    function setActiveBlank11(idx) {
+      if (state.q11.checked) return;
+      state.q11.activeBlank = idx;
+      renderInteractiveFeed(false);
+    }
+    function pickBlankWord11(word) {
+      if (state.q11.checked) return;
+      state.q11.values[state.q11.activeBlank] = word;
+      const nextEmpty = state.q11.values.findIndex(v => v === null);
+      if (nextEmpty !== -1) state.q11.activeBlank = nextEmpty;
+      renderInteractiveFeed(false);
+    }
+    function checkQ11() {
+      state.q11.checked = true;
+      renderInteractiveFeed(false);
+    }
+
+    function answerFlashcard12(ans) {
+      state.q12.answered[state.q12.currentCard] = ans;
+      renderInteractiveFeed(false);
+    }
+    function gotoFlashcard12(idx) {
+      state.q12.currentCard = idx;
+      renderInteractiveFeed(false);
+    }
+
+    // =========================================================================
+    // FEED & UNIFIED NIGHT-BEFORE-EXAM HANDOUT RENDERERS
+    // =========================================================================
+    function renderInteractiveFeed(scrollToNewest = false) {
+      const feed = document.getElementById('interactiveFeed');
+      let html = '';
+      for (let s = 1; s <= unlockedStep; s++) {
+        if (s > 1) {
+          html += `<div class="step-divider" aria-hidden="true"><span>•</span><span>•</span><span>•</span></div>`;
+        }
+        html += buildStepHTML(s);
+      }
+      feed.innerHTML = html;
+      renderProgressBar();
+
+      if (scrollToNewest) {
+        const newestCard = document.getElementById(`step-card-${unlockedStep}`);
+        if (newestCard) {
+          setTimeout(() => {
+            newestCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 80);
+        }
+      }
+    }
+
+    function renderUnifiedHandout() {
+      const container = document.getElementById('unifiedHandoutView');
+      container.innerHTML = `
+        <!-- Header Banner -->
+        <div class="case-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="bg-[#F39C12] text-[#183B37] text-xs font-extrabold px-3 py-1 rounded-full">
+              📖 نمای یکپارچه جزوه شب امتحان
+            </span>
+            <div class="flex gap-2 no-print">
+              <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer">
+                🖨️ چاپ / ذخیره PDF
+              </button>
+              <button type="button" onclick="downloadOfflineHTML()" class="px-3 py-1.5 rounded-xl bg-[#148F77] hover:bg-[#117A65] text-white text-xs font-bold cursor-pointer">
+                ⬇️ دانلود HTML آفلاین
+              </button>
+            </div>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-white">
+            میوپاتی‌های التهابی ایدیوپاتیک (<span class="en" dir="ltr">IIM</span>) — مرور جامع آزمون
+          </h1>
+          <p class="text-xs sm:text-sm text-[#A3E4D7] mt-1">
+            تدوین‌شده بر اساس <span class="en" dir="ltr">Harrison's Principles of Internal Medicine (2025)</span> و <span class="en" dir="ltr">Goldman-Cecil Medicine (2022)</span>
+          </p>
+        </div>
+
+        <!-- Section 1: Clinical Hallmarks -->
+        <section class="helix-card">
+          <h2 class="text-lg font-extrabold text-[#183B37] border-b border-slate-200 pb-2 mb-3">
+            ۱. تظاهرات بالینی پایه و افتراق از میاستنی گراویس و PMR
+          </h2>
+          <ul class="list-disc pr-5 space-y-2 text-sm sm:text-base">
+            <li><strong>الگوی ضعف (<span class="en" dir="ltr">PM, DM, IMNM</span>):</strong> ضعف <strong>متقارن و پروگزیمال</strong> کمربند شانه‌ای و لگنی + ضعف <strong>فلکسورهای گردن (<span class="en" dir="ltr">Neck Flexors</span>)</strong> + دیسفاژی اوروفارنژیال در موارد شدید.</li>
+            <li><strong>مصونیت‌های کلیدی:</strong> <strong>عضلات چشم و صورت (<span class="en" dir="ltr">Ocular & Facial Muscles</span>) درگیر نمی‌شوند</strong> (برخلاف <span class="en" dir="ltr">Myasthenia Gravis</span>) و <span class="en" dir="ltr">DTRs</span> تا مراحل دیررس طبیعی می‌مانند.</li>
+          </ul>
+          <div class="pearl-box text-sm">
+            <strong>💡 مروارید بالینی (میالژی):</strong> درد عضلانی (<span class="en" dir="ltr">Myalgia</span>) در اغلب بیماران <span class="en" dir="ltr">IIM</span> غایب یا خفیف است؛ درد شدید و حاد عضلانی مطرح‌کننده میوزیت عفونی، <span class="en" dir="ltr">Polymyalgia Rheumatica (PMR)</span> (با قدرت عضله و <span class="en" dir="ltr">CK</span> نرمال) یا فیبرومیالژی است.
+          </div>
+        </section>
+
+        <!-- Section 2: Dermatomyositis & Malignancy -->
+        <section class="helix-card">
+          <h2 class="text-lg font-extrabold text-[#183B37] border-b border-slate-200 pb-2 mb-3">
+            ۲. درماتومیوزیت (<span class="en" dir="ltr">DM</span>)، سندرم آنتی‌سنتتاز و بدخیمی
+          </h2>
+          <ul class="list-disc pr-5 space-y-2 text-sm sm:text-base">
+            <li><strong>ضایعات پوستی پاتوگنومونیک:</strong> <strong><span class="en" dir="ltr">Gottron Papules</span></strong> (پاپول‌های بنفش روی مفاصل <span class="en" dir="ltr">MCP/PIP</span> — برعکس <span class="en" dir="ltr">SLE</span> که مفاصل را رها می‌کند) و <strong><span class="en" dir="ltr">Heliotrope Rash</span></strong> (اریتم بنفش دور پلک همراه با ادم پری‌اوربیتال)، همراه با علائم <span class="en" dir="ltr">Shawl</span>، <span class="en" dir="ltr">V</span> و <span class="en" dir="ltr">Holster</span>.</li>
+            <li><strong>سندرم آنتی‌سنتتاز (<span class="en" dir="ltr">Anti-Jo-1</span>):</strong> میوزیت + <strong><span class="en" dir="ltr">ILD</span></strong> (نیازمند <span class="en" dir="ltr">HRCT</span> فوری ریه) + <span class="en" dir="ltr">Mechanic's Hands</span> + پدیده رینود + آرتریت غیراروزیو + تب.</li>
+          </ul>
+          <div class="pearl-box text-sm">
+            <strong>💡 غربالگری سرطان:</strong> درماتومیوزیت بزرگسالان (به‌ویژه با آنتی‌بادی‌های <strong><span class="en" dir="ltr">Anti-TIF1-γ</span></strong> و <strong><span class="en" dir="ltr">Anti-NXP2</span></strong>) در ۱۵–۲۵٪ موارد با بدخیمی پنهان (تخمدان، ریه، گوارش، پستان، نازوفارنکس) همراه است و نیازمند غربالگری کامل سرطان است.
+          </div>
+        </section>
+
+        <!-- Section 3: Master 4-Subtype Comparison Table -->
+        <section class="helix-card overflow-x-auto">
+          <h2 class="text-lg font-extrabold text-[#183B37] border-b border-slate-200 pb-2 mb-3">
+            ۳. جدول مقایسه طلایی ۴ زیرگروه اصلی (<span class="en" dir="ltr">PM vs. DM vs. IBM vs. IMNM</span>)
+          </h2>
+          <table class="w-full text-right border-collapse text-xs sm:text-sm min-w-[680px]">
+            <thead>
+              <tr class="bg-[#183B37] text-white">
+                <th class="p-3 rounded-tr-xl">ویژگی</th>
+                <th class="p-3">پلی‌میوزیت (<span class="en" dir="ltr">PM</span>)</th>
+                <th class="p-3">درماتومیوزیت (<span class="en" dir="ltr">DM</span>)</th>
+                <th class="p-3">میوزیت اجسام انکلوزیون (<span class="en" dir="ltr">IBM</span>)</th>
+                <th class="p-3 rounded-tl-xl">میوپاتی نکروزان (<span class="en" dir="ltr">IMNM</span>)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr class="bg-white">
+                <td class="p-3 font-bold">سن و جنس غالب</td>
+                <td class="p-3">بزرگسالان؛ زنان &gt; مردان (تشخیص با رد سایر علل)</td>
+                <td class="p-3">دو قله: کودکان (<span class="en" dir="ltr">JDM</span>) و بزرگسالان؛ زنان &gt; مردان</td>
+                <td class="p-3"><strong>&gt; ۵۰ سال</strong> (شایع‌ترین میوپاتی اکتسابی سالمندان)؛ مردان &gt; زنان</td>
+                <td class="p-3">بزرگسالان (اغلب پس از مصرف <strong>استاتین</strong>)</td>
+              </tr>
+              <tr class="bg-[#F8FAFC]">
+                <td class="p-3 font-bold">الگوی ضعف عضلانی</td>
+                <td class="p-3">متقارن، پروگزیمال</td>
+                <td class="p-3">متقارن، پروگزیمال + <strong>راش پوستی</strong></td>
+                <td class="p-3"><strong>نامتقارن</strong>؛ دیستال (فلکسور انگشتان) + <strong>چهارسر ران (<span class="en" dir="ltr">Quadriceps</span>)</strong></td>
+                <td class="p-3">متقارن، پروگزیمال، بسیار شدید و حاد/تحت‌حاد</td>
+              </tr>
+              <tr class="bg-white">
+                <td class="p-3 font-bold">سطح سرمی <span class="en" dir="ltr">CK</span></td>
+                <td class="p-3">بالا (۱۰ تا ۵۰ برابر نرمال)</td>
+                <td class="p-3">بالا (ممکن است در <span class="en" dir="ltr">CADM</span> نرمال باشد)</td>
+                <td class="p-3"><strong>نرمال یا خفیف بالا</strong> (<span class="en" dir="ltr">&lt; 10× ULN</span>)</td>
+                <td class="p-3"><strong>بسیار بالا</strong> (<span class="en" dir="ltr">&gt; 5,000 – 10,000 U/L</span>)</td>
+              </tr>
+              <tr class="bg-[#F8FAFC]">
+                <td class="p-3 font-bold">اتوآنتی‌بادی شاخص</td>
+                <td class="p-3"><span class="en" dir="ltr">Anti-Jo-1</span> (سندرم آنتی‌سنتتاز)</td>
+                <td class="p-3"><span class="en" dir="ltr">Anti-Mi-2</span>، <span class="en" dir="ltr">Anti-MDA5</span>، <span class="en" dir="ltr">Anti-TIF1-γ</span>، <span class="en" dir="ltr">Anti-NXP2</span></td>
+                <td class="p-3"><span class="en" dir="ltr">Anti-cN1A (NT5C1A)</span></td>
+                <td class="p-3"><strong><span class="en" dir="ltr">Anti-HMGCR</span></strong>، <strong><span class="en" dir="ltr">Anti-SRP</span></strong></td>
+              </tr>
+              <tr class="bg-white">
+                <td class="p-3 font-bold">پاتولوژی بیوپسی</td>
+                <td class="p-3">ارتشاح <strong><span class="en" dir="ltr">CD8+</span> اندومیزیال</strong> روی فیبرهای غیرنکروتیک</td>
+                <td class="p-3">رسوب کمپلمان <span class="en" dir="ltr">C5b-9</span> مویرگی + <strong><span class="en" dir="ltr">Perifascicular Atrophy</span></strong></td>
+                <td class="p-3"><span class="en" dir="ltr">CD8+</span> اندومیزیال + <strong><span class="en" dir="ltr">Rimmed Vacuoles</span></strong> + آمیلوئید (<span class="en" dir="ltr">Congo Red+</span>)</td>
+                <td class="p-3">نکروز و بازسازی گسترده فیبرها <strong>بدون ارتشاح لنفوسیتی</strong></td>
+              </tr>
+              <tr class="bg-[#F8FAFC]">
+                <td class="p-3 font-bold">پاسخ به استروئید</td>
+                <td class="p-3">✅ پاسخ‌دهنده</td>
+                <td class="p-3">✅ پاسخ‌دهنده</td>
+                <td class="p-3">❌ <strong>مقاوم به استروئید و ایمونوساپرسیو</strong></td>
+                <td class="p-3">✅ نیازمند استروئید + <strong><span class="en" dir="ltr">IVIG</span> / ریتوکسیماب</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- Section 4: Diagnostics & Management -->
+        <section class="helix-card">
+          <h2 class="text-lg font-extrabold text-[#183B37] border-b border-slate-200 pb-2 mb-3">
+            ۴. نکات طلایی پاراکلینیک و درمان (<span class="en" dir="ltr">Harrison 2025 & Cecil 2022</span>)
+          </h2>
+          <ul class="list-disc pr-5 space-y-2 text-sm sm:text-base">
+            <li><strong>قانون بیوپسی و <span class="en" dir="ltr">EMG</span>:</strong> برای پیشگیری از <span class="en" dir="ltr">Needle Myopathy Artifact</span>، <span class="en" dir="ltr">EMG</span> را در یک سمت انجام دهید و با راهنمایی <span class="en" dir="ltr">MRI (STIR)</span> از <strong>اندام سمت مقابل (<span class="en" dir="ltr">Contralateral Limb</span>)</strong> بیوپسی بگیرید.</li>
+            <li><strong>درمان خط اول (<span class="en" dir="ltr">PM / DM / IMNM</span>):</strong> <span class="en" dir="ltr">Prednisone 1 mg/kg/day</span> + اضافه کردن زودهنگام <span class="en" dir="ltr">Methotrexate</span> یا <span class="en" dir="ltr">Azathioprine</span>؛ در موارد مقاوم یا <span class="en" dir="ltr">IMNM</span> شدید از <strong><span class="en" dir="ltr">IVIG</span></strong> یا <strong><span class="en" dir="ltr">Rituximab</span></strong> استفاده کنید.</li>
+            <li><strong>افتراق عود بیماری از میوپاتی استروئیدی:</strong> در میوپاتی ناشی از استروئید، <strong><span class="en" dir="ltr">CK</span> نرمال است، <span class="en" dir="ltr">EMG</span> فیبریلاسیون فعال ندارد و فلکسورهای گردن سالم می‌مانند</strong> ← درمان: کاهش تدریجی استروئید (نه افزایش آن!).</li>
+          </ul>
+        </section>
+
+        <div class="no-print">
+          <button type="button" onclick="toggleStudyMode()" class="btn-primary">
+            <span>بازگشت به محیط آموزش تعاملی گام‌به‌گام</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function toggleStudyMode() {
+      isUnifiedMode = !isUnifiedMode;
+      const feed = document.getElementById('interactiveFeed');
+      const unified = document.getElementById('unifiedHandoutView');
+      const modeLabel = document.getElementById('modeLabel');
+      const modeIcon = document.getElementById('modeIcon');
+
+      if (isUnifiedMode) {
+        feed.classList.add('hidden');
+        unified.classList.remove('hidden');
+        unified.classList.add('flex');
+        modeLabel.textContent = 'آموزش تعاملی';
+        modeIcon.textContent = '🧩';
+        renderUnifiedHandout();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        unified.classList.add('hidden');
+        unified.classList.remove('flex');
+        feed.classList.remove('hidden');
+        modeLabel.textContent = 'نمای یکپارچه جزوه';
+        modeIcon.textContent = '📖';
+        renderInteractiveFeed(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      renderProgressBar();
+    }
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderInteractiveFeed(false);
+    });
+  </script>
+</body>
+</html>
